@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "npm --workspace @krz/repl run dev",
     "server": "npm --workspace @krz/server start",
-    "build": "npm --workspace @krz/repl run build",
+    "build": "npm run build:repl && npm run build:phosphor",
     "test": "npm run test:strudel-upstream && npm run test:hobbes",
     "test:strudel-upstream": "vitest run --config vitest.upstream.config.mjs",
     "test:hobbes": "npm --workspace @krz/hobbes test",
@@ -22,7 +22,10 @@
     "test:cli": "node --test tests/cli-and-wasm.test.mjs",
     "docs:build": "node scripts/build-agent-docs.mjs",
     "docs:check": "node scripts/build-agent-docs.mjs --check",
-    "test:evals": "node --test tests/agent-skill-evals.test.mjs"
+    "test:evals": "node --test tests/agent-skill-evals.test.mjs",
+    "dev:phosphor": "npm --workspace @krz/phosphor run dev",
+    "build:repl": "npm --workspace @krz/repl run build",
+    "build:phosphor": "npm --workspace @krz/phosphor run build"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

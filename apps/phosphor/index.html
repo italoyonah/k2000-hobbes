@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hobbes · phosphor</title>
+  <link rel="preload" href="/vast_wasm.wasm" as="fetch" crossorigin />
+  <link rel="preload" href="/bundle/k2000_pcm.bin" as="fetch" crossorigin />
+  <link rel="preload" href="/bundle/k2000-schema.json.gz" as="fetch" crossorigin />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body class="bardo">
+  <header class="bar">
+    <button id="btn-play" type="button" title="evaluate (Ctrl/Cmd+Enter)">&#9654;</button>
+    <button id="btn-stop" type="button" title="stop (Ctrl+.)">&#9632;</button>
+    <div class="presets" role="group" aria-label="demo">
+      <button type="button" data-preset="nocturne" class="active">nocturne</button>
+      <button type="button" data-preset="vangelis">vangelis</button>
+      <button type="button" data-preset="acid">acid</button>
+    </div>
+    <div class="modes" role="group" aria-label="mode">
+      <button type="button" data-mode="strict">strict</button>
+      <button type="button" data-mode="hybrid">hybrid</button>
+    </div>
+    <div id="status" class="status" aria-live="polite"></div>
+  </header>
+  <main id="stage" class="stage">
+    <div id="editor" class="editor"></div>
+    <canvas id="phosphor" class="phosphor" aria-hidden="true"></canvas>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

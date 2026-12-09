@@ -60,10 +60,16 @@ export function openBrowserUrl(url) {
   child.unref();
 }
 
-export async function startReplServer({ assetStore, host = "127.0.0.1", port = 5175, code = null } = {}) {
-  const distDir = resolve(REPO_ROOT, "apps/repl/dist");
+export async function startReplServer({ assetStore, host = "127.0.0.1", port = 5175, code = null, ui = "phosphor" } = {}) {
+  const phosphorDist = resolve(REPO_ROOT, "apps/phosphor/dist");
+  const replDist = resolve(REPO_ROOT, "apps/repl/dist");
   const publicDir = resolve(REPO_ROOT, "apps/repl/public");
-  const staticRoot = existsSync(join(distDir, "index.html")) ? distDir : publicDir;
+  const staticRoot =
+    ui !== "repl" && existsSync(join(phosphorDist, "index.html"))
+      ? phosphorDist
+      : existsSync(join(replDist, "index.html"))
+        ? replDist
+        : publicDir;
 
   const server = createServer(async (req, res) => {
     try {
