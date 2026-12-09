@@ -1,0 +1,10 @@
+[package]
+name = "vast-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+krz-format = { path = "../krz-format" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

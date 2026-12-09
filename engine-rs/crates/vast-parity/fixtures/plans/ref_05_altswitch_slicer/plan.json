@@ -1,0 +1,119 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 128,
+  "lengthSeconds": 1.875,
+  "tailSeconds": 0.25,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "10prg099.krz:0x90cc",
+      "pan": 0,
+      "gainDB": -6,
+      "programEdits": [
+        {
+          "section": "keymap",
+          "layerIndex": 0,
+          "alt_switch": "Midi24",
+          "alternate_method": "continuous"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 24,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 8269,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 20672,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 24,
+      "data2": 0.25
+    },
+    {
+      "sampleFrame": 20672,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 28941,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 41344,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 24,
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 41344,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 49613,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 62016,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 24,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 62016,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 70285,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    }
+  ],
+  "master": {},
+  "audio": {
+    "channelOutputPairs": {
+      "0": "B"
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "bypassed": true
+  }
+}

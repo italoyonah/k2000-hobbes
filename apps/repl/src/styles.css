@@ -1,0 +1,163 @@
+:root {
+  --bg: #0c0e14;
+  --panel: rgba(15, 18, 26, 0.88);
+  --border: rgba(148, 163, 184, 0.22);
+  --text: #e6edf3;
+  --dim: #8b949e;
+  --accent: #38bdf8;
+  --hobbes: #a78bfa;
+  --error: #f87171;
+  --warn: #fbbf24;
+}
+
+* { box-sizing: border-box; }
+html, body, #app {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 20;
+  flex-wrap: wrap;
+}
+
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand-mark { font-weight: 800; letter-spacing: 0.14em; color: var(--hobbes); }
+.brand-sub { font-size: 12px; color: var(--dim); }
+
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.btn, .seg, .select {
+  background: rgba(30, 41, 59, 0.75);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn:hover, .seg:hover { border-color: var(--accent); }
+.btn-primary { background: #1d4ed8; border-color: #3b82f6; font-weight: 700; }
+.btn.active, .seg.active { background: rgba(167, 139, 250, 0.25); border-color: var(--hobbes); color: #fff; }
+
+.seg-group { display: inline-flex; }
+.seg-group .seg { border-radius: 0; }
+.seg-group .seg:first-child { border-radius: 6px 0 0 6px; }
+.seg-group .seg:last-child { border-radius: 0 6px 6px 0; }
+
+.status-badges { display: flex; gap: 8px; font-size: 11px; }
+.badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid var(--border);
+  color: var(--dim);
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+
+.editor-stage {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.hobbes-hydra-canvas, #hydra-canvas {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 0 !important;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.editor-root {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  overflow: auto;
+  background: rgba(12, 14, 20, 0.55);
+}
+
+.editor-root .cm-editor {
+  min-height: 100%;
+  background: transparent !important;
+  font-size: 15px;
+}
+
+.diagnostics {
+  position: relative;
+  z-index: 10;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(15, 18, 26, 0.94);
+}
+.diagnostics.error { color: var(--error); border-top-color: var(--error); }
+.diagnostics.warn { color: var(--warn); border-top-color: var(--warn); }
+
+.patch-drawer {
+  position: relative;
+  z-index: 10;
+  width: 310px;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.drawer-head { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.drawer-title-row { display: flex; justify-content: space-between; font-size: 12px; }
+.dim { color: var(--dim); }
+.search {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(12, 14, 20, 0.8);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.patch-list { flex: 1; overflow: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.patch-row {
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: rgba(30, 41, 59, 0.4);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: inherit;
+}
+.patch-row:hover { border-color: var(--hobbes); background: rgba(167, 139, 250, 0.14); }
+.patch-name { font-size: 12px; font-weight: 600; }
+.patch-meta { font-size: 10px; color: var(--dim); }

@@ -1,0 +1,13 @@
+[package]
+name = "vast-wasm"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+krz-format = { path = "../krz-format" }
+vast-core = { path = "../vast-core" }
+serde.workspace = true
+serde_json.workspace = true

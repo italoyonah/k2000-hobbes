@@ -1,0 +1,306 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 120,
+  "lengthSeconds": 2,
+  "tailSeconds": 0.35,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0,
+      "gainDB": -8,
+      "programEdits": [
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "algorithm": 10
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F1",
+          "function_id": 27
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F2",
+          "function_id": 29
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F3",
+          "function_id": 15
+        },
+        {
+          "section": "dspBlock",
+          "layerIndex": 0,
+          "slot": "F3",
+          "blockIndex": 0,
+          "coarse": -14,
+          "fine": 0,
+          "control": "Ctl A",
+          "range": 86
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F4",
+          "function_id": 49
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.007557077798299298
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 36,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 3675,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.22464194380240643
+    },
+    {
+      "sampleFrame": 7350,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.3489889317926871
+    },
+    {
+      "sampleFrame": 11025,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.4365051430460178
+    },
+    {
+      "sampleFrame": 14700,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.5040944447407758
+    },
+    {
+      "sampleFrame": 15435,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 36,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.5591692199256973
+    },
+    {
+      "sampleFrame": 22050,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.6056476150904184
+    },
+    {
+      "sampleFrame": 22050,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 25725,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.6458543678072131
+    },
+    {
+      "sampleFrame": 29400,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.6812825439899791
+    },
+    {
+      "sampleFrame": 29767,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 33075,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.7129483059647204
+    },
+    {
+      "sampleFrame": 33075,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 39,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.7415746133067306
+    },
+    {
+      "sampleFrame": 40425,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.7676941915596901
+    },
+    {
+      "sampleFrame": 40792,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 39,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.7917109255139756
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 43,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 47775,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.8139383245529634
+    },
+    {
+      "sampleFrame": 51450,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.834624624913353
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.8539697396370427
+    },
+    {
+      "sampleFrame": 58800,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.8721370404442506
+    },
+    {
+      "sampleFrame": 59535,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 43,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 62475,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.889261754242935
+    },
+    {
+      "sampleFrame": 66150,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.9054570783951185
+    },
+    {
+      "sampleFrame": 66150,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 34,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 69825,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.9208187203117949
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.9354283247815381
+    },
+    {
+      "sampleFrame": 77175,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.9493561008381073
+    },
+    {
+      "sampleFrame": 80850,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.9626628625306066
+    },
+    {
+      "sampleFrame": 81585,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 34,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 84525,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 16,
+      "data2": 0.9754016338372787
+    }
+  ],
+  "master": {},
+  "audio": {
+    "channelOutputPairs": {
+      "0": "B"
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "bypassed": true
+  }
+}

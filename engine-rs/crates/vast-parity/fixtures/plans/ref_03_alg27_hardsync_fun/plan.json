@@ -1,0 +1,329 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 144,
+  "lengthSeconds": 1.6666666666666667,
+  "tailSeconds": 0.3,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0,
+      "gainDB": -12,
+      "programEdits": [
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "algorithm": 27
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F1",
+          "function_id": 33
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F2",
+          "function_id": 34
+        },
+        {
+          "section": "dspBlock",
+          "layerIndex": 0,
+          "slot": "F2",
+          "blockIndex": 0,
+          "control": "FUN1",
+          "range": 60
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F3",
+          "function_id": 15
+        },
+        {
+          "section": "dspBlock",
+          "layerIndex": 0,
+          "slot": "F3",
+          "blockIndex": 0,
+          "coarse": 44
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F4",
+          "function_id": 1
+        },
+        {
+          "section": "lfo",
+          "layerIndex": 0,
+          "index": 0,
+          "active": true,
+          "shape": "Sine",
+          "min_rate": 80,
+          "max_rate": 80
+        },
+        {
+          "section": "fun",
+          "layerIndex": 0,
+          "index": 0,
+          "active": true,
+          "operation": "a+b",
+          "arg_a": "LFO1",
+          "arg_b": "ModWheel"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 3063,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.02083333333333326
+    },
+    {
+      "sampleFrame": 6125,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.04166666666666674
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.0625
+    },
+    {
+      "sampleFrame": 12250,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.08333333333333326
+    },
+    {
+      "sampleFrame": 14700,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 15313,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.10416666666666674
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.125
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 51,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 21438,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.14583333333333326
+    },
+    {
+      "sampleFrame": 24500,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.16666666666666674
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.1875
+    },
+    {
+      "sampleFrame": 30625,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.20833333333333326
+    },
+    {
+      "sampleFrame": 33075,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 51,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 33688,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.22916666666666674
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.25
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 55,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 39813,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.27083333333333326
+    },
+    {
+      "sampleFrame": 42875,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.29166666666666674
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 55,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.3125
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 60,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 49000,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.33333333333333326
+    },
+    {
+      "sampleFrame": 52063,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.35416666666666674
+    },
+    {
+      "sampleFrame": 53288,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 60,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.375
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 58,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 58188,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.39583333333333326
+    },
+    {
+      "sampleFrame": 61250,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.41666666666666674
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.4375
+    },
+    {
+      "sampleFrame": 67375,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.45833333333333326
+    },
+    {
+      "sampleFrame": 69825,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 58,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 70438,
+      "channel": 0,
+      "kind": "controlSource",
+      "data1": 1,
+      "data2": 0.47916666666666674
+    }
+  ],
+  "master": {},
+  "audio": {
+    "channelOutputPairs": {
+      "0": "program"
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "bypassed": true
+  }
+}

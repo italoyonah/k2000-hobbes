@@ -1,0 +1,200 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 120,
+  "lengthSeconds": 2,
+  "tailSeconds": 0.5,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0,
+      "gainDB": -10,
+      "programEdits": []
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 10
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 3675,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 13
+    },
+    {
+      "sampleFrame": 7350,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 15
+    },
+    {
+      "sampleFrame": 7717,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 11025,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 18
+    },
+    {
+      "sampleFrame": 14700,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 21
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 24
+    },
+    {
+      "sampleFrame": 22050,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 26
+    },
+    {
+      "sampleFrame": 25725,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 29
+    },
+    {
+      "sampleFrame": 29400,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 32
+    },
+    {
+      "sampleFrame": 33075,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 34
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 37
+    },
+    {
+      "sampleFrame": 40425,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 40
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 43
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 55,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 47775,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 45
+    },
+    {
+      "sampleFrame": 51450,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 48
+    },
+    {
+      "sampleFrame": 51817,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 55,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 51
+    },
+    {
+      "sampleFrame": 58800,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 53
+    },
+    {
+      "sampleFrame": 62475,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 56
+    },
+    {
+      "sampleFrame": 66150,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 59
+    },
+    {
+      "sampleFrame": 69825,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 61
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 64
+    },
+    {
+      "sampleFrame": 77175,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 67
+    },
+    {
+      "sampleFrame": 80850,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 70
+    },
+    {
+      "sampleFrame": 84525,
+      "channel": 0,
+      "kind": "fxWetDry",
+      "data1": 72
+    }
+  ],
+  "master": {},
+  "audio": {
+    "channelOutputPairs": {
+      "0": "program"
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "presetId": 1
+  }
+}

@@ -1,0 +1,97 @@
+# Hobbes Language Guide
+
+**Hobbes** is a Kurzweil K2000 VAST-native dialect built on unforked upstream Strudel 1.3 (`@strudel/core`, `@strudel/mini`, `@strudel/tonal`, `@strudel/transpiler`) with optional `@strudel/hydra` interop.
+
+## 1. Execution Modes (`strict`, `hybrid`, `compat`)
+
+Choose the mode explicitly via `k2mode("strict" | "hybrid" | "compat")` inside a score or via `--mode` on the `hobbes` CLI (CLI defaults to `strict` so offline renders never silently drop tracks to browser Superdough).
+
+| Mode | K2000 VAST Lanes | Browser Superdough Lanes | WebAudio-only DSP (`lpf`, `room`, `crush`, ...) | Hydra `initHydra()` / `H()` |
+| :--- | :--- | :--- | :--- | :--- |
+| **`strict`** (CLI default) | All lanes compile to K2000 VAST | Not allowed | Hard error (`E_WEBAUDIO_ONLY`) with K2000 replacement hint | Rejected (`E_HYDRA_STRICT`) unless `allowHydraNoop` |
+| **`hybrid`** (REPL default) | Lanes with `.prog()` or any Hobbes method | Plain Strudel lanes (`s("bd sd")`) run in browser Superdough; skipped in offline WASM (`W_HYBRID_STRUDEL_LANES_SKIPPED`) | Allowed on Superdough lanes; rejected on K2000 lanes unless `.k2compat()` | Full live Hydra + null-safe `H()` |
+| **`compat`** (or per-lane `.k2compat()`) | All lanes compile to K2000 VAST | Mapped onto K2000 | Transparently maps `.lpf()` -> `.cutoff()`, `.lpq()` -> `.res()`, `.room()` -> `k2fx({ wet })` with warnings | Allowed |
+
+## 2. Tempo, Multi-Track Syntax & Routing
+
+Hobbes supports standard Strudel tempo globals and labeled tracks (`$name:`):
+
+- **Tempo:** `setcpm(124/4)` (cycles per minute, e.g., 124 BPM at 4 beats/cycle) or `setcps(124/60/4)`.
+- **Tracks:** Declare up to **16 channels** using `$track:` labels or `stack(...)`:
+  ```js
+  setcpm(124/4)
+  k2fx({ mode: "master", preset: "Sweet Hall", wet: 40 })
+
+  $bass: note("c2 c2 eb2 g2")
+    .prog("10prg099.krz:0x90d9")
+    .bus("A")
+    .level(-6)
+
+  $pad: note("<[c3,eb3,g3] [f3,ab3,c4]>")
+    .prog("10prg099.krz:0x90c9")
+    .bus("B")
+    .level(-9)
+  ```
+- **Patch selection:** Always prefer bank-qualified IDs from `hobbes patches --search <q> --json` (e.g. `"10prg099.krz:0x90c9"`). Bare names like `"Sweeper"` fail with `E_AMBIGUOUS_PATCH` when multiple banks contain a patch of the same name.
+- **Channel mix & routing:** `.ch(1..16)`, `.bus("A" | "B" | "C" | "D" | "program")`, `.pan(-1..1)`, `.level(-96..12)` (dB), `.muteLayers([2, 3])`.
+- **Stereo shadow channels:** `.jux(fn)` works cleanly on K2000 lanes by allocating a paired stereo shadow channel from the top of the 16-channel bank.
+
+## 3. Authentic K2000 VAST Synthesis Controls
+
+Every K2000 voice flows through `Pitch -> F1 -> F2 -> F3 -> F4 (Amp)` according to **Algorithm 1–31** (`.alg(1..31)`):
+
+- **Auto-literal strings:** The Hobbes transpiler plugin automatically protects K2000 literal strings inside `.prog()`, `.bus()`, `.f1()-.f4()`, `.keymap()`, `.intonation()`, `.fxv()`, and `.fun()` so strings like `"2POLE LOWPASS"` or `"10prg099.krz:0x90c9"` are never parsed as Strudel mini-notation.
+- **Auto-segmented signals:** Continuous Strudel signals (`sine`, `saw`, `tri`, `rand`, `perlin`) passed into VAST controls automatically segment at 24 steps/cycle (`segment(24)`) into smooth MIDI CC16–31 automation.
+- **DSP block placement:** `.f1(fnName, params)`, `.f2(...)`, `.f3(...)`, `.f4(...)`, `.pitch(params)`. Slot spans depend on the active `.alg(1..31)` — query `hobbes schema --alg <n> --json` before placing blocks!
+- **Shorthand helpers:**
+  - `.cutoff(hzOrPattern)` — Frequency on a compatible filter block (e.g. ALG 2 F1 `2POLE LOWPASS` or ALG 1 F1 `4POLE LOPASS W/SEP`)
+  - `.res(dBOrPattern)` — Resonance on a compatible resonant filter block
+  - `.sep(val)` — Separation on `4POLE LOPASS W/SEP` (ALG 1 F1)
+  - `.shape(val)` — Amount on `SHAPER` (ALG 8 F1)
+  - `.wrap(val)` — Amount on `WRAP` (ALG 8 F1)
+  - `.pwm(val)` — Pulse width on `PWM` (ALG 8 F1)
+- **Multi-layer editing:** Use `.k2layer(index, l => l.alg(...).f1(...))` (1-based `1..32`, alias `.vlayer()`). Reserve `.layer(fn1, fn2)` for upstream Strudel pattern transformations.
+
+## 4. Modulators, Envelopes & Reserved CCs
+
+- **Envelopes:** `.ampenv(spec)`, `.env2(spec)`, `.env3(spec)`, `.naturalEnv(true|false)`, plus quick ADSR helpers `.attack(s)`, `.decay(s)`, `.sustain(0..1)`, `.release(s)`.
+- **LFO / ASR / FUN:**
+  - `.lfo(1|2, { minRate, maxRate, rateCtrl, shape, phase, global })` (`minRate`/`maxRate` are hardware integers `0..255` or rate specs; check `modulators-and-envelopes.md`)
+  - `.asr(1|2, { trigger, mode, delay, attack, release, global })`
+  - `.fun(1..4, { a, b, op, global })`
+  - **Even-only global rule:** Only `LFO2`, `ASR2`, `FUN2`, and `FUN4` support `global: true` (K2000 hardware invariant).
+- **Hardware CC reservations:**
+  - `CC 1`: `.mwheel(v)` (ModWheel)
+  - `CC 6`: `.data(v)` (Data Entry)
+  - `CC 16–31`: Auto-allocated per-channel macro modulation slots (max 16/channel)
+  - `CC 24`: Reserved by `.alt()` (Alternate sample start) — do not bind manually when using `.alt()`
+  - `CC 31`: Reserved by patterned `.alg("1 2")` — do not bind manually when patterning `.alg()`
+
+## 5. DigiTech Global FX, Master & Intonation
+
+- **Global FX:** `k2fx({ mode: "master" | "program", preset: "Sweet Hall", config: "Ultimate Reverb", wet: 45, bypassed: false, params: { ... } })`
+- **FX automation:** `.wet(pattern)` or `fxcc(ccNum, pattern)` (check allowed `realtimeControllers` via `hobbes fx --inspect <preset> --json`).
+- **Master & Bus Routing:**
+  - `k2master({ tuningCents, transpose, intonation, tonic, keySwitch, velocityMap, pressureMap })`
+  - `k2bus({ b, c, d })`
+  - Intonation is shared at master level across the workstation.
+
+## 6. Closed-Loop CLI Verification Workflow
+
+```bash
+# 1. Discover verified assets
+hobbes patches --search "bass" --rom-only --json id,name,algorithm
+hobbes fx --list --json id,name,configurationName
+hobbes schema --alg 2 --json
+
+# 2. Validate statically (<100 ms)
+hobbes validate score.js --mode strict --cycles 4 --json
+
+# 3. Render deterministically via WASM & inspect audio health
+hobbes render score.js -o score.wav --cycles 4 --json metrics,health,warnings
+
+# 4. Audition locally or generate a shareable REPL link
+hobbes play score.js
+hobbes repl score.js --url-only
+```
+EOF'

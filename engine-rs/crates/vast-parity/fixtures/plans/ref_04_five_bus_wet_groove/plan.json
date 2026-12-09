@@ -1,0 +1,184 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 120,
+  "lengthSeconds": 2,
+  "tailSeconds": 0.4,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0,
+      "gainDB": -12,
+      "programEdits": []
+    },
+    {
+      "channel": 1,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0,
+      "gainDB": -8,
+      "programEdits": []
+    },
+    {
+      "channel": 2,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": -0.7,
+      "gainDB": -14,
+      "programEdits": []
+    },
+    {
+      "channel": 3,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0.7,
+      "gainDB": -14,
+      "programEdits": []
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 60,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 1,
+      "kind": "noteOn",
+      "data1": 36,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 4410,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 60,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 22050,
+      "channel": 1,
+      "kind": "noteOff",
+      "data1": 36,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 22050,
+      "channel": 1,
+      "kind": "noteOn",
+      "data1": 36,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 22050,
+      "channel": 2,
+      "kind": "noteOn",
+      "data1": 55,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 1,
+      "kind": "noteOff",
+      "data1": 36,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 2,
+      "kind": "noteOff",
+      "data1": 55,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 63,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 1,
+      "kind": "noteOn",
+      "data1": 31,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 44100,
+      "channel": 3,
+      "kind": "noteOn",
+      "data1": 51,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 48510,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 63,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 66150,
+      "channel": 1,
+      "kind": "noteOff",
+      "data1": 31,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 66150,
+      "channel": 3,
+      "kind": "noteOff",
+      "data1": 51,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 66150,
+      "channel": 2,
+      "kind": "noteOn",
+      "data1": 58,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 66150,
+      "channel": 3,
+      "kind": "noteOn",
+      "data1": 55,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 88200,
+      "channel": 2,
+      "kind": "noteOff",
+      "data1": 58,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 88200,
+      "channel": 3,
+      "kind": "noteOff",
+      "data1": 55,
+      "data2": 0
+    }
+  ],
+  "master": {},
+  "audio": {
+    "channelOutputPairs": {
+      "0": "A",
+      "1": "B",
+      "2": "C",
+      "3": "D"
+    },
+    "busFolddown": {
+      "b": true,
+      "c": true,
+      "d": true
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "presetId": 4,
+    "wetDryPercent": 58
+  }
+}

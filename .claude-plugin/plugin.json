@@ -1,0 +1,6 @@
+{
+  "name": "k2000-hobbes",
+  "version": "0.1.0",
+  "description": "Kurzweil K2000 VAST synthesizer engine and Hobbes live-coding skill, CLI, and MCP integration.",
+  "skills": ["./skills/k2000-hobbes"]
+}

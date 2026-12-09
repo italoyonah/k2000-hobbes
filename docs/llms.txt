@@ -1,0 +1,31 @@
+# k2000-hobbes
+
+> Kurzweil K2000 VAST synthesizer engine (zero-Rust-install Node + `vast_wasm.wasm` runtime, 0-LSB bit-identical to native Rust `vast-host`) and Hobbes — a K2000 VAST-native Strudel 1.3 dialect with 2377 K2000 patches (1829 ROM/synth offline-ready, 548 RAM-sample), 31 VAST algorithms, 66 DSP functions, and 47 DigiTech effect presets.
+
+## Agent Guidelines (Read First)
+
+- Always validate Hobbes scores deterministically (`hobbes validate <file|-> --mode strict --json`) and verify rendered audio health (`hobbes render <file|-> --metrics-only --json`) before returning code.
+- Never use WebAudio-only Strudel controls (`lpf`, `lpq`, `hpf`, `bpf`, `room`, `delay`, `crush`, `distort`, `vowel`, `fm`, `orbit`, `bank`, `phaser`) on `strict` K2000 lanes — use `.cutoff()`, `.res()`, `.f1()-.f4()`, `.bus("A"|"B"|"C"|"D")`, and `k2fx()`, or opt into `--mode compat` / `.k2compat()`.
+- Never guess K2000 patch IDs, ALG slot spans, or DigiTech FX parameters — query `hobbes patches --search <q> --rom-only --json`, `hobbes fx --list --json`, and `hobbes schema --alg <n> --json`.
+- Always use bank-qualified patch IDs (e.g. `"10prg099.krz:0x90c9"`), `setcpm(bpm/4)` for tempo (never `setbpm`), and `.k2layer(1..32, fn)` for K2000 VAST layers.
+
+## Core Guides & Agent Skill
+
+- [Hobbes Agent Skill](../skills/k2000-hobbes/SKILL.md): Procedural workflow (discover -> compose -> validate -> render -> inspect), mode decision tree, and pre-training guardrails.
+- [Hobbes Language Guide](./hobbes-language.md): Complete guide to `strict`, `hybrid`, and `compat` modes, routing, VAST controls, modulators, and CLI workflow.
+- [Generated VAST & DigiTech Reference](./vast-reference.md): Schema-generated tables for all 31 algorithms, 66 DSP functions, modulators, 47 FX presets, and 27 FX configs.
+- [Complete Single-File Context](./llms-full.txt): Concatenated documentation bundle for single-shot LLM ingestion.
+
+## Modular References (On-Demand)
+
+- [VAST Algorithms (ALG 1-31)](../skills/k2000-hobbes/references/vast-algorithms.md): Block slot spans, routing topologies, and synthesis picks.
+- [DSP Functions & Shorthands](../skills/k2000-hobbes/references/dsp-functions-and-shorthands.md): All 66 DSP blocks, parameter pages, `src1`/`src2`, and `.cutoff()/.res()/.sep()/.shape()/.wrap()/.pwm()`.
+- [Modulators, Envelopes & CCs](../skills/k2000-hobbes/references/modulators-and-envelopes.md): 27 LFO shapes, 52 FUN ops, ASR, 7-segment AMPENV/ENV2/ENV3, 256 control sources, and CC16-31 rules.
+- [DigiTech FX & Master Controls](../skills/k2000-hobbes/references/digitech-fx-and-master.md): 27 FX configs, 47 factory presets, `k2fx()`, `k2master()`, `k2bus()`, and 17 intonation tables.
+- [Patch Catalog & Search](../skills/k2000-hobbes/references/patch-catalog-and-search.md): Offline-ready ROM/synth starter palette and deterministic `hobbes patches` queries.
+- [Strudel Hybrid & Hydra Interop](../skills/k2000-hobbes/references/strudel-hybrid-and-hydra.md): Mixing K2000 + Superdough, `.k2compat()`, `.k2layer()`, null-safe `H()`, and `.fxv()` cues.
+
+## Optional
+
+- [Rust Engine Port Plan](./RUST-PORT-PLAN.md): Cross-platform Rust (`vast-core`, `vast-wasm`, `vast-host`) architecture notes.
+- [Testing & Parity Plan](./TESTING-PLAN.md): Conformance, differential parity, browser, and WASM AudioWorklet verification suites.

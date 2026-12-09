@@ -1,0 +1,426 @@
+{
+  "format": "tier-b-golden-v1",
+  "count": 42,
+  "fixtures": [
+    {
+      "id": "ref_01_alg10_acid_bass",
+      "gate": "dry",
+      "channels": 1,
+      "events": 34,
+      "durationSec": 2.35,
+      "rmsLeftDB": -35.246387,
+      "peakLeft": 0.05093422,
+      "nanCount": 0
+    },
+    {
+      "id": "ref_02_twin_peaks_just_intonation",
+      "gate": "dry",
+      "channels": 1,
+      "events": 131,
+      "durationSec": 2.85,
+      "rmsLeftDB": -42.806957,
+      "peakLeft": 0.03648299,
+      "nanCount": 0
+    },
+    {
+      "id": "ref_03_alg27_hardsync_fun",
+      "gate": "dry",
+      "channels": 1,
+      "events": 34,
+      "durationSec": 1.9666666666666666,
+      "rmsLeftDB": -42.880733,
+      "peakLeft": 0.015857566,
+      "nanCount": 0
+    },
+    {
+      "id": "ref_04_five_bus_wet_groove",
+      "gate": "wet",
+      "channels": 4,
+      "events": 18,
+      "durationSec": 2.4,
+      "rmsLeftDB": -46.15352,
+      "peakLeft": 0.030247245,
+      "nanCount": 0
+    },
+    {
+      "id": "ref_05_altswitch_slicer",
+      "gate": "dry",
+      "channels": 1,
+      "events": 12,
+      "durationSec": 2.1250113378684805,
+      "rmsLeftDB": -35.049538,
+      "peakLeft": 0.04201575,
+      "nanCount": 0
+    },
+    {
+      "id": "edge_01_jux_shadow_bend_ampenv",
+      "gate": "dry",
+      "channels": 2,
+      "events": 60,
+      "durationSec": 1.9666666666666666,
+      "rmsLeftDB": -50.328552,
+      "peakLeft": 0.0154356705,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_01_sweet_hall_wet_sweep",
+      "gate": "wet",
+      "channels": 1,
+      "events": 28,
+      "durationSec": 2.5,
+      "rmsLeftDB": -54.302963,
+      "peakLeft": 0.014116064,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_02_cfg07",
+      "gate": "wet",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.35,
+      "rmsLeftDB": -54.648167,
+      "peakLeft": 0.011305582,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_03_cfg08",
+      "gate": "wet",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.35,
+      "rmsLeftDB": -53.470695,
+      "peakLeft": 0.012294894,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_04_cfg09",
+      "gate": "wet",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.35,
+      "rmsLeftDB": -48.692493,
+      "peakLeft": 0.023518417,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_05_cfg22",
+      "gate": "wet",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.35,
+      "rmsLeftDB": -50.866386,
+      "peakLeft": 0.021335084,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_06_cfg15",
+      "gate": "wet",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.35,
+      "rmsLeftDB": -56.123585,
+      "peakLeft": 0.010638384,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_07_cfg17",
+      "gate": "wet",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.35,
+      "rmsLeftDB": -52.536613,
+      "peakLeft": 0.011966155,
+      "nanCount": 0
+    },
+    {
+      "id": "fx_08_cfg14",
+      "gate": "wet",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.35,
+      "rmsLeftDB": -47.09149,
+      "peakLeft": 0.027230026,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_01",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -48.72813,
+      "peakLeft": 0.024981927,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_02",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -57.70077,
+      "peakLeft": 0.008164835,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_03",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -36.108006,
+      "peakLeft": 0.027544767,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_04",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -58.96974,
+      "peakLeft": 0.005067525,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_05",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -59.73603,
+      "peakLeft": 0.0059122606,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_06",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -45.412502,
+      "peakLeft": 0.025279246,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_07",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -40.079647,
+      "peakLeft": 0.050463505,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_08",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -52.013058,
+      "peakLeft": 0.005280145,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_09",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -38.397995,
+      "peakLeft": 0.026535422,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_10",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -50.3699,
+      "peakLeft": 0.02211214,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_11",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -32.13834,
+      "peakLeft": 0.08510637,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_12",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -61.027992,
+      "peakLeft": 0.0032818336,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_13",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -46.832245,
+      "peakLeft": 0.016911203,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_14",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -49.86383,
+      "peakLeft": 0.01251934,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_15",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -29.574554,
+      "peakLeft": 0.080809005,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_16",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -57.84987,
+      "peakLeft": 0.004363278,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_17",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -35.926735,
+      "peakLeft": 0.026825247,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_18",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -26.985672,
+      "peakLeft": 0.097960316,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_19",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -41.992542,
+      "peakLeft": 0.017820489,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_20",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -45.99056,
+      "peakLeft": 0.0290399,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_21",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -37.119892,
+      "peakLeft": 0.02579037,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_22",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -44.360874,
+      "peakLeft": 0.025304453,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_23",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -32.202072,
+      "peakLeft": 0.1660935,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_24",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -68.08632,
+      "peakLeft": 0.0015512091,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_25",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -53.398907,
+      "peakLeft": 0.0063803717,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_27",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -41.949116,
+      "peakLeft": 0.03785948,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_28",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -42.970497,
+      "peakLeft": 0.05020847,
+      "nanCount": 0
+    },
+    {
+      "id": "alg_29",
+      "gate": "dry",
+      "channels": 1,
+      "events": 2,
+      "durationSec": 1.2,
+      "rmsLeftDB": -50.23615,
+      "peakLeft": 0.02010181,
+      "nanCount": 0
+    }
+  ]
+}

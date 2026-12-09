@@ -1,0 +1,504 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 144,
+  "lengthSeconds": 1.6666666666666667,
+  "tailSeconds": 0.3,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": -1,
+      "gainDB": -10,
+      "programEdits": [
+        {
+          "section": "envelopeControl",
+          "layerIndex": 0,
+          "mode": "User"
+        },
+        {
+          "section": "envelope",
+          "layerIndex": 0,
+          "target": "ampenv",
+          "segments": [
+            {
+              "index": 0,
+              "level": 100,
+              "rate": 3
+            },
+            {
+              "index": 1,
+              "level": 80,
+              "rate": 7
+            },
+            {
+              "index": 2,
+              "level": 70,
+              "rate": 9
+            },
+            {
+              "index": 3,
+              "level": 40,
+              "rate": 15
+            },
+            {
+              "index": 4,
+              "level": 0,
+              "rate": 8
+            },
+            {
+              "index": 5,
+              "level": 0,
+              "rate": 6
+            },
+            {
+              "index": 6,
+              "level": 0,
+              "rate": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "channel": 15,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 1,
+      "gainDB": -10,
+      "programEdits": [
+        {
+          "section": "envelopeControl",
+          "layerIndex": 0,
+          "mode": "User"
+        },
+        {
+          "section": "envelope",
+          "layerIndex": 0,
+          "target": "ampenv",
+          "segments": [
+            {
+              "index": 0,
+              "level": 100,
+              "rate": 3
+            },
+            {
+              "index": 1,
+              "level": 80,
+              "rate": 7
+            },
+            {
+              "index": 2,
+              "level": 70,
+              "rate": 9
+            },
+            {
+              "index": 3,
+              "level": 40,
+              "rate": 15
+            },
+            {
+              "index": 4,
+              "level": 0,
+              "rate": 8
+            },
+            {
+              "index": 5,
+              "level": 0,
+              "rate": 6
+            },
+            {
+              "index": 6,
+              "level": 0,
+              "rate": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 15,
+      "kind": "noteOn",
+      "data1": 55,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 3063,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.12940952255126037
+    },
+    {
+      "sampleFrame": 3063,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.12940952255126037
+    },
+    {
+      "sampleFrame": 6125,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.25
+    },
+    {
+      "sampleFrame": 6125,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.25
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.35355339059327373
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.35355339059327373
+    },
+    {
+      "sampleFrame": 12250,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.4330127018922193
+    },
+    {
+      "sampleFrame": 12250,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.4330127018922193
+    },
+    {
+      "sampleFrame": 15313,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.4829629131445341
+    },
+    {
+      "sampleFrame": 15313,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.4829629131445341
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 21438,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.4829629131445341
+    },
+    {
+      "sampleFrame": 21438,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.4829629131445341
+    },
+    {
+      "sampleFrame": 24500,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 24500,
+      "channel": 15,
+      "kind": "noteOff",
+      "data1": 55,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 24500,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.4330127018922194
+    },
+    {
+      "sampleFrame": 24500,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.4330127018922194
+    },
+    {
+      "sampleFrame": 24500,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 52,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 24500,
+      "channel": 15,
+      "kind": "noteOn",
+      "data1": 52,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.35355339059327373
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.35355339059327373
+    },
+    {
+      "sampleFrame": 30625,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.25
+    },
+    {
+      "sampleFrame": 30625,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.25
+    },
+    {
+      "sampleFrame": 33688,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 0.12940952255126048
+    },
+    {
+      "sampleFrame": 33688,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 0.12940952255126048
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": 1.1102230246251565e-16
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": 1.1102230246251565e-16
+    },
+    {
+      "sampleFrame": 39813,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.12940952255126015
+    },
+    {
+      "sampleFrame": 39813,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.12940952255126015
+    },
+    {
+      "sampleFrame": 42875,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.25000000000000006
+    },
+    {
+      "sampleFrame": 42875,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.25000000000000006
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.35355339059327373
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.35355339059327373
+    },
+    {
+      "sampleFrame": 49000,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 52,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 49000,
+      "channel": 15,
+      "kind": "noteOff",
+      "data1": 52,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 49000,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.43301270189221924
+    },
+    {
+      "sampleFrame": 49000,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.43301270189221924
+    },
+    {
+      "sampleFrame": 49000,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 55,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 49000,
+      "channel": 15,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 52063,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.48296291314453416
+    },
+    {
+      "sampleFrame": 52063,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.48296291314453416
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.5
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.5
+    },
+    {
+      "sampleFrame": 58188,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.4829629131445342
+    },
+    {
+      "sampleFrame": 58188,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.4829629131445342
+    },
+    {
+      "sampleFrame": 61250,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.4330127018922193
+    },
+    {
+      "sampleFrame": 61250,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.4330127018922193
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.35355339059327384
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.35355339059327384
+    },
+    {
+      "sampleFrame": 67375,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.2500000000000002
+    },
+    {
+      "sampleFrame": 67375,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.2500000000000002
+    },
+    {
+      "sampleFrame": 70438,
+      "channel": 0,
+      "kind": "pitchBend",
+      "data2": -0.12940952255126037
+    },
+    {
+      "sampleFrame": 70438,
+      "channel": 15,
+      "kind": "pitchBend",
+      "data2": -0.12940952255126037
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 55,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 15,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    }
+  ],
+  "master": {},
+  "audio": {
+    "channelOutputPairs": {
+      "0": "program",
+      "15": "program"
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "bypassed": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "k2000-hobbes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "server"
+  ],
+  "scripts": {
+    "dev": "npm --workspace @krz/repl run dev",
+    "server": "npm --workspace @krz/server start",
+    "build": "npm --workspace @krz/repl run build",
+    "test": "npm run test:strudel-upstream && npm run test:hobbes",
+    "test:strudel-upstream": "vitest run --config vitest.upstream.config.mjs",
+    "test:hobbes": "npm --workspace @krz/hobbes test",
+    "test:server": "npm --workspace @krz/server test",
+    "test:browser": "node apps/repl/test-browser.mjs",
+    "test:all": "npm run test:strudel-upstream && npm run test:hobbes && npm run test:cli && npm run docs:check && npm run test:evals && npm run test:server && npm run test:browser && npm run test:wasm",
+    "test:wasm": "node apps/repl/test-wasm-worklet.mjs",
+    "test:cli": "node --test tests/cli-and-wasm.test.mjs",
+    "docs:build": "node scripts/build-agent-docs.mjs",
+    "docs:check": "node scripts/build-agent-docs.mjs --check",
+    "test:evals": "node --test tests/agent-skill-evals.test.mjs"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "bin": {
+    "hobbes": "./bin/hobbes.mjs",
+    "k2000-hobbes": "./bin/hobbes.mjs"
+  },
+  "exports": {
+    ".": "./index.mjs",
+    "./runtime": "./packages/hobbes/src/runtime/index.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/italoyonah/k2000-hobbes.git"
+  },
+  "homepage": "https://github.com/italoyonah/k2000-hobbes#readme",
+  "bugs": {
+    "url": "https://github.com/italoyonah/k2000-hobbes/issues"
+  }
+}

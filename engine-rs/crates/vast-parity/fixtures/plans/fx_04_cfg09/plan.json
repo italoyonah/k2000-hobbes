@@ -1,0 +1,43 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 120,
+  "lengthSeconds": 1,
+  "tailSeconds": 0.35,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0,
+      "gainDB": -10,
+      "programEdits": []
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 48,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 17640,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 48,
+      "data2": 0
+    }
+  ],
+  "master": {},
+  "audio": {
+    "channelOutputPairs": {
+      "0": "program"
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "presetId": 17,
+    "wetDryPercent": 50
+  }
+}

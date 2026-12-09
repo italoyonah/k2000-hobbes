@@ -1,0 +1,13 @@
+{
+  "name": "italoyonah",
+  "owner": {
+    "name": "k2000-hobbes"
+  },
+  "plugins": [
+    {
+      "name": "k2000-hobbes",
+      "source": "./.claude-plugin/plugin.json",
+      "description": "Kurzweil K2000 VAST synthesizer engine & Hobbes (K2000-native Strudel 1.3 dialect) skill, zero-Rust Node+WASM CLI, and MCP server."
+    }
+  ]
+}

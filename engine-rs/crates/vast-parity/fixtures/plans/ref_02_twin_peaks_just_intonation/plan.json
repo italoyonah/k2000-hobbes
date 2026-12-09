@@ -1,0 +1,1011 @@
+{
+  "format": "vast-plan-v1",
+  "sampleRate": 44100,
+  "bpm": 96,
+  "lengthSeconds": 2.5,
+  "tailSeconds": 0.35,
+  "channels": [
+    {
+      "channel": 0,
+      "patch": "POLYSIX.KRZ:0x90d5",
+      "pan": 0,
+      "gainDB": -12,
+      "programEdits": [
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "algorithm": 1
+        },
+        {
+          "section": "algorithm",
+          "layerIndex": 0,
+          "slot": "F1",
+          "function_id": 55
+        },
+        {
+          "section": "dspBlock",
+          "layerIndex": 0,
+          "slot": "F1",
+          "blockIndex": 0,
+          "control": "PPress",
+          "range": 54,
+          "coarse": 21
+        },
+        {
+          "section": "envelopeControl",
+          "layerIndex": 0,
+          "mode": "User"
+        },
+        {
+          "section": "envelope",
+          "layerIndex": 0,
+          "target": "ampenv",
+          "segments": [
+            {
+              "index": 0,
+              "level": 100,
+              "rate": 8
+            }
+          ]
+        },
+        {
+          "section": "envelopeControl",
+          "layerIndex": 0,
+          "mode": "User"
+        },
+        {
+          "section": "envelope",
+          "layerIndex": 0,
+          "target": "ampenv",
+          "segments": [
+            {
+              "index": 4,
+              "level": 0,
+              "rate": 18
+            },
+            {
+              "index": 5,
+              "level": 0,
+              "rate": 0
+            },
+            {
+              "index": 6,
+              "level": 0,
+              "rate": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "intonationTonic",
+      "data1": 2
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 53,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 60,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 62,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 65,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "noteOn",
+      "data1": 72,
+      "data2": 0.8
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 0,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.5
+    },
+    {
+      "sampleFrame": 4594,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 4594,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 4594,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 4594,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 4594,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.6294095225512604
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.6294095225512604
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.6294095225512604
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.6294095225512604
+    },
+    {
+      "sampleFrame": 9188,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.6294095225512604
+    },
+    {
+      "sampleFrame": 13781,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 13781,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 13781,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 13781,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 13781,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 18375,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 22969,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.8043807145043603
+    },
+    {
+      "sampleFrame": 22969,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.8043807145043603
+    },
+    {
+      "sampleFrame": 22969,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.8043807145043603
+    },
+    {
+      "sampleFrame": 22969,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.8043807145043603
+    },
+    {
+      "sampleFrame": 22969,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.8043807145043603
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 27563,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 32156,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 32156,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 32156,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 32156,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 32156,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9330127018922193
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9330127018922193
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9330127018922193
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9330127018922193
+    },
+    {
+      "sampleFrame": 36750,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9330127018922193
+    },
+    {
+      "sampleFrame": 41344,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 41344,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 41344,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 41344,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 41344,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 45938,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 50531,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 50531,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 50531,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 50531,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 50531,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 1
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 1
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 1
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 1
+    },
+    {
+      "sampleFrame": 55125,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 1
+    },
+    {
+      "sampleFrame": 59719,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 59719,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 59719,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 59719,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 59719,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9957224306869052
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 64313,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9829629131445341
+    },
+    {
+      "sampleFrame": 68906,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 68906,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 68906,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 68906,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 68906,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9619397662556434
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.9330127018922194
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.9330127018922194
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.9330127018922194
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.9330127018922194
+    },
+    {
+      "sampleFrame": 73500,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.9330127018922194
+    },
+    {
+      "sampleFrame": 78094,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 78094,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 78094,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 78094,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 78094,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.8966766701456176
+    },
+    {
+      "sampleFrame": 82688,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 82688,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 82688,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 82688,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 82688,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.8535533905932737
+    },
+    {
+      "sampleFrame": 87281,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.8043807145043604
+    },
+    {
+      "sampleFrame": 87281,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.8043807145043604
+    },
+    {
+      "sampleFrame": 87281,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.8043807145043604
+    },
+    {
+      "sampleFrame": 87281,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.8043807145043604
+    },
+    {
+      "sampleFrame": 87281,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.8043807145043604
+    },
+    {
+      "sampleFrame": 91875,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 91875,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 91875,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 91875,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 91875,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.75
+    },
+    {
+      "sampleFrame": 96469,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 96469,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 96469,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 96469,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 96469,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.6913417161825449
+    },
+    {
+      "sampleFrame": 101063,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.6294095225512605
+    },
+    {
+      "sampleFrame": 101063,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.6294095225512605
+    },
+    {
+      "sampleFrame": 101063,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.6294095225512605
+    },
+    {
+      "sampleFrame": 101063,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.6294095225512605
+    },
+    {
+      "sampleFrame": 101063,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.6294095225512605
+    },
+    {
+      "sampleFrame": 105656,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 53,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 105656,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 60,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 105656,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 62,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 105656,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 65,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 105656,
+      "channel": 0,
+      "kind": "polyPressure",
+      "data1": 72,
+      "data2": 0.5652630961100258
+    },
+    {
+      "sampleFrame": 110250,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 53,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 110250,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 60,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 110250,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 62,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 110250,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 65,
+      "data2": 0
+    },
+    {
+      "sampleFrame": 110250,
+      "channel": 0,
+      "kind": "noteOff",
+      "data1": 72,
+      "data2": 0
+    }
+  ],
+  "master": {
+    "intonationId": 2
+  },
+  "audio": {
+    "channelOutputPairs": {
+      "0": "program"
+    }
+  },
+  "effect": {
+    "mode": "master",
+    "bypassed": true
+  }
+}

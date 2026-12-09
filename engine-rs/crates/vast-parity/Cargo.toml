@@ -1,0 +1,14 @@
+[package]
+name = "vast-parity"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+krz-format = { path = "../krz-format" }
+serde_json.workspace = true
+flate2.workspace = true
+vast-core = { path = "../vast-core" }

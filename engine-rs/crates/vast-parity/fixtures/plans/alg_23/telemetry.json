@@ -1,0 +1,33 @@
+{
+  "clipCount": 0,
+  "dcOffsetLeft": 0.0000012284481,
+  "dcOffsetRight": 0.0000012284481,
+  "durationSec": 1.2,
+  "firstNonZeroFrame": 0,
+  "fundamentalHz": 785.3587,
+  "nanCount": 0,
+  "peakLeft": 0.1660935,
+  "peakRight": 0.1660935,
+  "perBusRMS": {
+    "busA": 0.024541238,
+    "busB": 0,
+    "busC": 0,
+    "busD": 0,
+    "mix": 0.024541238
+  },
+  "rmsLeftDB": -32.202072,
+  "rmsRightDB": -32.202072,
+  "sampleRate": 44100,
+  "spectralCentroidCurve": [
+    5847.1836,
+    7850.3994,
+    8063.861,
+    8314.299,
+    9124.362,
+    19.319805,
+    15.482678,
+    15.482738
+  ],
+  "tailRMSDB": -74.721535,
+  "totalFrames": 52920
+}

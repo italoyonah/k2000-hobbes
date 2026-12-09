@@ -1,0 +1,11 @@
+[package]
+name = "vast-host"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+krz-format = { path = "../krz-format" }
+flate2.workspace = true
+vast-core = { path = "../vast-core" }
+serde.workspace = true
+serde_json.workspace = true
