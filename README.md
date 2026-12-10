@@ -61,7 +61,7 @@ await hobbes.dispose();
 - `engine-rs/` — Cross-platform Rust workspace (`krz-format`, `vast-core`, `vast-wasm`, `vast-host`, `vast-parity`)
 - `assets/` — K2000 hardware schema (`k2000-schema.json`), `vast_wasm.wasm`, and `assets/bundle/` (`k2000_pcm.bin`, 260 gzipped banks, 47 factory FX, `patch-index.json.gz`)
 - `skills/k2000-hobbes/` — Portable `agentskills.io` skill + schema-generated references
-- `docs/` — `hobbes-language.md`, `vast-reference.md`, `RUST-PORT-PLAN.md`, `TESTING-PLAN.md`
+- `docs/` — [`AUTHENTICITY.md`](./docs/AUTHENTICITY.md) (what is authentic K2000 vs. modeled vs. unknown), `hobbes-language.md`, `vast-reference.md`, `RUST-PORT-PLAN.md`, `TESTING-PLAN.md`
 
 ## Development & Verification Commands
 

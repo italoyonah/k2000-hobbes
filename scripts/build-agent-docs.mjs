@@ -317,7 +317,7 @@ function buildCompressedIndex() {
     "|rules:{tempo:setcpm/setcps(no-setbpm),even-only-global:LFO2/ASR2/FUN2/FUN4,lfo-rate-words:0..255,shared-master-intonation:true,prefer-k2layer:true,auto-literal-strings:prog/bus/f1-f4/keymap/intonation/fxv/fun,auto-segment24:signals}",
     "|skill:skills/k2000-hobbes/SKILL.md",
     "|refs:skills/k2000-hobbes/references/{vast-algorithms.md,dsp-functions-and-shorthands.md,modulators-and-envelopes.md,digitech-fx-and-master.md,patch-catalog-and-search.md,strudel-hybrid-and-hydra.md}",
-    "|docs:docs/{hobbes-language.md,vast-reference.md,RUST-PORT-PLAN.md,TESTING-PLAN.md}",
+    "|docs:docs/{AUTHENTICITY.md,hobbes-language.md,vast-reference.md,RUST-PORT-PLAN.md,TESTING-PLAN.md}",
     "|src-hobbes:packages/hobbes/src/{index.mjs,compiler.mjs,program.mjs,k2000Controls.mjs,scope.mjs,vastValidator.mjs,vastSignals.mjs,hydra.mjs,strict.mjs,autocomplete.mjs,editorTables.mjs,songBridge.mjs}",
     "|src-runtime:packages/hobbes/src/runtime/{index.mjs,cliSpec.mjs,wasmEngine.mjs,assetStore.mjs,nativeEngine.mjs,player.mjs,replLauncher.mjs,evalWorker.mjs,errors.mjs}",
     "|src-engine:engine-rs/crates/{krz-format,vast-core,vast-wasm,vast-host,vast-parity}",
