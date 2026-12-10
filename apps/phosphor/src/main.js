@@ -14,8 +14,7 @@ import {
   registerHobbesControls,
   registerHobbesTranspilerPlugin,
 } from "@krz/hobbes";
-import { parseMidiNote } from "../../repl/src/k2000Backend.js";
-import { PhosphorBackend } from "./backend.js";
+import { PhosphorBackend, parseMidiNote } from "./backend.js";
 import { createSurface } from "./surface.js";
 import { createLight } from "./light.js";
 import { createCooling } from "./cooling.js";

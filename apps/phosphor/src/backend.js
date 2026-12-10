@@ -10,7 +10,8 @@
  *   (first Stop = natural K2000 AMPENV + DigiTech hall tail via `vast_hush`;
  *   second Stop = 60 ms smooth mute ramp + `vast_panic`).
  */
-import { K2000Backend } from "../../repl/src/k2000Backend.js";
+import { K2000Backend, parseMidiNote } from "./k2000Backend.js";
+export { parseMidiNote };
 
 const CACHE_NAME = "k2000-hobbes-v1";
 

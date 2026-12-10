@@ -614,7 +614,7 @@ async function main() {
         return 0;
       }
 
-      const srv = await runtime.startReplServer({ host, port, code, ui: flags["--ui"] || "phosphor" });
+      const srv = await runtime.startReplServer({ host, port, code });
       if (flags["--open"]) runtime.openBrowserUrl(srv.url);
       if (isStructured) {
         emitStructured(

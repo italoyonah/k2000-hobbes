@@ -8,7 +8,7 @@ const REPO_ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const require = createRequire(process.env.PLAYWRIGHT_PKG_JSON || `${REPO_ROOT}/../holophonor/site/package.json`);
 const { chromium } = require("playwright-core");
 
-const PUB = `${REPO_ROOT}/apps/repl/public`;
+const PUB = `${REPO_ROOT}/apps/phosphor/public`;
 const BUNDLE = `${REPO_ROOT}/assets/bundle`;
 
 const server = http.createServer(async (req, res) => {

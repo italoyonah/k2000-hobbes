@@ -82,17 +82,38 @@ export function createCooling({ view, surface, cycleNow, floor = 64, holdCycles 
     surface?.invalidateEditor?.();
   }
 
+  let cachedEpoch = -1;
+  let cachedDoc = null;
+  let cachedGutterLeft = null;
+  let cachedLineY = new Map();
+  let cachedLanesDoc = null;
+  let cachedLanes = [];
+
+  function ensureLayoutCache(doc, geom) {
+    const ep = geom.layoutEpoch ?? 0;
+    if (ep === cachedEpoch && doc === cachedDoc) return;
+    cachedEpoch = ep;
+    cachedDoc = doc;
+    const gut = view.dom.querySelector(".cm-gutters");
+    cachedGutterLeft = gut ? gut.getBoundingClientRect().left + 3 : geom.box.left + 3;
+    cachedLineY.clear();
+  }
+
   function painter(ctx, geom, now) {
     const doc = view.state.doc;
-    const gut = view.dom.querySelector(".cm-gutters");
-    const left = gut ? gut.getBoundingClientRect().left + 3 : geom.box.left + 3;
-    const x = geom.x(left);
+    ensureLayoutCache(doc, geom);
+    const x = geom.x(cachedGutterLeft);
     let lit = false;
     let animate = false;
 
     const tick = (lineNum, color, alpha) => {
       if (lineNum < 1 || lineNum > doc.lines) return;
-      const at = view.coordsAtPos(doc.line(lineNum).from, 1);
+      let at = cachedLineY.get(lineNum);
+      if (at === undefined) {
+        const raw = view.coordsAtPos(doc.line(lineNum).from, 1);
+        at = raw ? { top: raw.top, bottom: raw.bottom } : null;
+        cachedLineY.set(lineNum, at);
+      }
       if (!at) return;
       const h = at.bottom - at.top;
       ctx.fillStyle = rgba(color, alpha);
@@ -133,7 +154,11 @@ export function createCooling({ view, surface, cycleNow, floor = 64, holdCycles 
     painter,
     pulse(lineNum, at, laneIdx = 0) {
       const doc = view.state.doc;
-      const lanes = laneBlocks(doc);
+      if (doc !== cachedLanesDoc) {
+        cachedLanesDoc = doc;
+        cachedLanes = laneBlocks(doc);
+      }
+      const lanes = cachedLanes;
       const found = lanes.find((L) => lineNum >= L.fromLine && lineNum <= L.toLine);
       const headerLine = found ? found.fromLine : lineNum;
       const idx = found && found.lane >= 0 ? found.lane : laneIdx;
@@ -176,7 +201,7 @@ export function createCooling({ view, surface, cycleNow, floor = 64, holdCycles 
       if (on) {
         startCycle = null;
         warmth = new Map();
-        timer = setInterval(apply, 200);
+        timer = setInterval(apply, 250);
       } else {
         lanePulses.clear();
       }

@@ -410,6 +410,81 @@ export class CrtRenderer {
     this._lastTime = 0;
   }
 
+  /**
+   * Fast path for full-viewport 2D signal canvas: uploads directly into
+   * `this._source.texture` with UNPACK_FLIP_Y_WEBGL=true, avoiding an extra
+   * full-resolution texture allocation (~16 MB VRAM) and full-screen copy pass.
+   */
+  uploadSignal(source) {
+    if (this._disposed || !source || !source.width || !source.height || this._gl.isContextLost()) return;
+    const gl = this._gl;
+    this.resize(gl.drawingBufferWidth, gl.drawingBufferHeight);
+    if (!this._source) return;
+    if (source.width !== this._source.width || source.height !== this._source.height) {
+      this.beginFrame();
+      this.setScene(source);
+      this.drawScene();
+      return;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this._source.texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    this._sceneUploads++;
+  }
+
+  /**
+   * Fast path for full-viewport 2D signal canvas: uploads directly into
+   * `this._source.texture` with UNPACK_FLIP_Y_WEBGL=true, avoiding an extra
+   * full-resolution texture allocation (~16 MB VRAM) and full-screen copy pass.
+   */
+  uploadSignal(source) {
+    if (this._disposed || !source || !source.width || !source.height || this._gl.isContextLost()) return;
+    const gl = this._gl;
+    this.resize(gl.drawingBufferWidth, gl.drawingBufferHeight);
+    if (!this._source) return;
+    if (source.width !== this._source.width || source.height !== this._source.height) {
+      this.beginFrame();
+      this.setScene(source);
+      this.drawScene();
+      return;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this._source.texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    this._sceneUploads++;
+  }
+
+  /**
+   * Fast path for full-viewport 2D signal canvas: uploads directly into
+   * `this._source.texture` with UNPACK_FLIP_Y_WEBGL=true, avoiding an extra
+   * full-resolution texture allocation (~16 MB VRAM) and full-screen copy pass.
+   */
+  uploadSignal(source) {
+    if (this._disposed || !source || !source.width || !source.height || this._gl.isContextLost()) return;
+    const gl = this._gl;
+    this.resize(gl.drawingBufferWidth, gl.drawingBufferHeight);
+    if (!this._source) return;
+    if (source.width !== this._source.width || source.height !== this._source.height) {
+      this.beginFrame();
+      this.setScene(source);
+      this.drawScene();
+      return;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this._source.texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    this._sceneUploads++;
+  }
+
   beginFrame() {
     const gl = this._gl;
     this.resize(gl.drawingBufferWidth, gl.drawingBufferHeight);

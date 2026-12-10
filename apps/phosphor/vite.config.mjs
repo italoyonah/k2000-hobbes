@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
 
-// Same bundle middleware as apps/repl/vite.config.mjs: serves assets/bundle at /bundle/.
+// Serves assets/bundle at /bundle/ for zero-install browser K2000 VAST WASM playback.
 const BUNDLE_ROOT = resolve(import.meta.dirname, "../../assets/bundle");
 
 const MIME = {
@@ -39,8 +39,7 @@ function bundleAssetMiddleware() {
 
 export default defineConfig({
   plugins: [bundleAssetMiddleware()],
-  // vast-worklet.js, vast_wasm.wasm and k2000-schema.json live with the reference REPL.
-  publicDir: resolve(import.meta.dirname, "../repl/public"),
+  publicDir: resolve(import.meta.dirname, "public"),
   server: {
     host: "0.0.0.0",
     port: 5176,
@@ -53,5 +52,13 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          codemirror: ["@codemirror/autocomplete", "@codemirror/language", "@codemirror/state", "@codemirror/view", "@lezer/highlight"],
+          strudel: ["@strudel/codemirror", "@strudel/core", "@strudel/mini", "@strudel/tonal", "@strudel/transpiler", "@strudel/webaudio"],
+        },
+      },
+    },
   },
 });

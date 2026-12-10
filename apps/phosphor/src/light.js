@@ -73,35 +73,95 @@ export function createLight({ view, surface, miniLocationsField, audio, cooling,
     return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
   }
 
-  function currentLocations() {
-    const map = new Map();
-    const set = view.state.field(miniLocationsField, false);
-    if (!set) return map;
-    const it = set.iter();
-    while (it.value) {
-      const id = it.value.spec?.id;
-      if (id) map.set(id, { from: it.from, to: it.to });
-      it.next();
+  let cachedLocField = null;
+  let cachedLocMap = new Map();
+  let cachedLanesDoc = null;
+  let cachedLanes = [];
+  let cachedAtomsDoc = null;
+  let cachedAtomMap = new Map();
+  let cachedConstMap = new Map();
+  let cachedCoordsDoc = null;
+  let cachedCoordsEpoch = -1;
+  let cachedCoordsMap = new Map();
+
+  function getCachedLanes(doc) {
+    if (doc !== cachedLanesDoc) {
+      cachedLanesDoc = doc;
+      cachedLanes = laneBlocks(doc);
     }
+    return cachedLanes;
+  }
+
+  function currentLocations() {
+    const set = view.state.field(miniLocationsField, false);
+    if (set === cachedLocField) return cachedLocMap;
+    cachedLocField = set;
+    const map = new Map();
+    if (set) {
+      const it = set.iter();
+      while (it.value) {
+        const id = it.value.spec?.id;
+        if (id) map.set(id, { from: it.from, to: it.to });
+        it.next();
+      }
+    }
+    cachedLocMap = map;
     return map;
+  }
+
+  function ensureDocCaches(doc) {
+    if (doc !== cachedAtomsDoc) {
+      cachedAtomsDoc = doc;
+      cachedAtomMap.clear();
+      cachedConstMap.clear();
+    }
   }
 
   function isConstantAtom(from, to) {
     const doc = view.state.doc;
-    if (from < 1 || to >= doc.length) return false;
-    const before = doc.sliceString(from - 1, from);
-    const after = doc.sliceString(to, to + 1);
-    if (!/["'`]/.test(before) || after !== before) return false;
-    return !/[\s<>\[\]~*,|]/.test(doc.sliceString(from, to));
+    ensureDocCaches(doc);
+    const key = (from << 16) ^ to;
+    if (cachedConstMap.has(key)) return cachedConstMap.get(key);
+    let res = false;
+    if (from >= 1 && to < doc.length) {
+      const before = doc.sliceString(from - 1, from);
+      const after = doc.sliceString(to, to + 1);
+      if (/["'`]/.test(before) && after === before) {
+        res = !/[\s<>\[\]~*,|]/.test(doc.sliceString(from, to));
+      }
+    }
+    cachedConstMap.set(key, res);
+    return res;
   }
 
   function atomRanges(from, to) {
-    const text = view.state.doc.sliceString(from, to);
+    const doc = view.state.doc;
+    ensureDocCaches(doc);
+    const key = (from << 16) ^ to;
+    const hit = cachedAtomMap.get(key);
+    if (hit) return hit;
+    const text = doc.sliceString(from, to);
     const out = [];
     for (const m of text.matchAll(/[^\s\[\]<>~"'`{}(),|]+/g)) {
       out.push([from + m.index, from + m.index + m[0].length]);
     }
+    cachedAtomMap.set(key, out);
     return out;
+  }
+
+  function cachedSpanRect(doc, layoutEpoch, pos, end) {
+    if (doc !== cachedCoordsDoc || layoutEpoch !== cachedCoordsEpoch) {
+      cachedCoordsDoc = doc;
+      cachedCoordsEpoch = layoutEpoch;
+      cachedCoordsMap.clear();
+    }
+    const key = `${pos}:${end}`;
+    if (cachedCoordsMap.has(key)) return cachedCoordsMap.get(key);
+    const a = view.coordsAtPos(pos, 1);
+    const b = a ? view.coordsAtPos(end, -1) : null;
+    const rect = a ? { left: a.left, top: a.top, bottom: a.bottom, right: b && b.right > a.left ? b.right : null } : null;
+    cachedCoordsMap.set(key, rect);
+    return rect;
   }
 
   function tokenRange(id, locations) {
@@ -112,15 +172,16 @@ export function createLight({ view, surface, miniLocationsField, audio, cooling,
   }
 
   function laneOfPos(pos) {
-    const line = view.state.doc.lineAt(Math.min(pos, view.state.doc.length)).number;
-    const found = laneBlocks(view.state.doc).find((L) => line >= L.fromLine && line <= L.toLine);
+    const doc = view.state.doc;
+    const line = doc.lineAt(Math.min(pos, doc.length)).number;
+    const found = getCachedLanes(doc).find((L) => line >= L.fromLine && line <= L.toLine);
     return found && found.lane >= 0 ? found.lane : 0;
   }
 
   function warmLanes(h, locations) {
     if (!cooling) return;
     const doc = view.state.doc;
-    const lanes = laneBlocks(doc);
+    const lanes = getCachedLanes(doc);
     const lines = new Set();
     for (const id of h.locIds) {
       const loc = locations.get(id);
@@ -177,33 +238,34 @@ export function createLight({ view, surface, miniLocationsField, audio, cooling,
       const line = doc.lineAt(pos);
       const end = Math.min(to, line.to);
       const str = doc.sliceString(pos, end);
-      const a = str.trim() ? view.coordsAtPos(pos, 1) : null;
-      const b = a ? view.coordsAtPos(end, -1) : null;
-      if (a) {
-        const x = geom.x(a.left);
-        const yTop = geom.y(a.top);
-        const w = b && b.right > a.left ? (b.right - a.left) * geom.scale : ctx.measureText(str).width;
-        const h = (a.bottom - a.top) * geom.scale;
+      const r = str.trim() ? cachedSpanRect(doc, geom.layoutEpoch ?? 0, pos, end) : null;
+      if (r) {
+        const x = geom.x(r.left);
+        const yTop = geom.y(r.top);
+        const w = r.right !== null ? (r.right - r.left) * geom.scale : ctx.measureText(str).width;
+        const h = (r.bottom - r.top) * geom.scale;
+        const yBase = yTop + asc;
 
         // Replace resting bone ink proportionally so magenta/cyan/ember stays pure
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = `rgba(3,9,15,${Math.min(1, alpha * 0.95)})`;
         ctx.fillRect(x - 1, yTop, w + 2, h);
 
-        // Soft local phosphor aura behind the token (zero circles — pure glyph halation)
+        // Zero-shadowBlur additive emission: sub-pixel plasma spread feeds CrtRenderer's
+        // real GPU 2-level RGBA16F tent bloom without CPU Gaussian blur stalls.
         ctx.globalCompositeOperation = "lighter";
-        ctx.shadowColor = rgba(color, Math.min(1, alpha * 0.95));
-        ctx.shadowBlur = 11 * geom.scale;
-        ctx.fillStyle = rgba(color, Math.min(1, alpha));
-        ctx.fillText(str, x, yTop + asc);
+        const d = 1.15 * geom.scale;
+        ctx.fillStyle = rgba(color, Math.min(1, alpha * 0.32));
+        ctx.fillText(str, x - d, yBase);
+        ctx.fillText(str, x + d, yBase);
+        ctx.fillText(str, x, yBase - d * 0.85);
+        ctx.fillText(str, x, yBase + d * 0.85);
 
-        // Second saturated pass + razor-sharp hot core so letters never blur out
-        ctx.shadowBlur = 4 * geom.scale;
-        ctx.fillStyle = rgba(color, Math.min(1, alpha * 0.9));
-        ctx.fillText(str, x, yTop + asc);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = rgba(mix(color, WHITE, 0.32 * alpha), Math.min(1, alpha));
-        ctx.fillText(str, x, yTop + asc);
+        // Saturated plasma body + razor-sharp hot core
+        ctx.fillStyle = rgba(color, Math.min(1, alpha * 0.92));
+        ctx.fillText(str, x, yBase);
+        ctx.fillStyle = rgba(mix(color, WHITE, 0.34 * alpha), Math.min(1, alpha));
+        ctx.fillText(str, x, yBase);
         drawn = true;
       }
       pos = line.to + 1;
@@ -283,7 +345,7 @@ export function createLight({ view, surface, miniLocationsField, audio, cooling,
       return { lit: false, animate: false };
     }
     const doc = view.state.doc;
-    const lanes = laneBlocks(doc);
+    const lanes = getCachedLanes(doc);
     const frontR = t * wave.maxR;
     const band = Math.max(85, wave.maxR * 0.14);
     let lit = false;
@@ -338,8 +400,9 @@ export function createLight({ view, surface, miniLocationsField, audio, cooling,
   /** Nitzotz warm golden-lilac cursor breathing at CP 1919's period when idle. */
   function paintCaret(ctx, geom, now) {
     if (!view.hasFocus && !idleBreath) return { lit: false, animate: false };
+    const doc = view.state.doc;
     const head = view.state.selection.main.head;
-    const at = view.coordsAtPos(head, 1);
+    const at = cachedSpanRect(doc, geom.layoutEpoch ?? 0, head, head);
     if (!at) return { lit: false, animate: false };
     const s = geom.scale;
     const x = geom.x(at.left);
@@ -348,15 +411,17 @@ export function createLight({ view, surface, miniLocationsField, audio, cooling,
     const breathe = !playing && idleBreath;
     const p = breathe ? 0.5 - 0.5 * Math.cos((now / CP1919_MS) * Math.PI * 2) : 0.7;
     const col = mix(SODIUM, WHITE, 0.35 + 0.45 * p);
+    const aura = mix(SODIUM, JEV_LIGHT, 0.25);
     const alpha = breathe ? 0.55 + 0.45 * p : 0.92;
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.shadowColor = rgba(mix(SODIUM, JEV_LIGHT, 0.25), alpha * 0.75);
-    ctx.shadowBlur = (breathe ? 4 + 4 * p : 5) * s;
+    // Zero-shadowBlur phosphor filament: outer aura bar + bright inner core (GPU bloom adds optical halo)
+    ctx.fillStyle = rgba(aura, alpha * 0.32);
+    ctx.fillRect(x - 1.5 * s, y, 5 * s, h);
     ctx.fillStyle = rgba(col, alpha);
     ctx.fillRect(x, y + 1 * s, 2 * s, h - 2 * s);
     ctx.restore();
-    return { lit: true, animate: breathe };
+    return { lit: true, animate: breathe, idleOnly: breathe };
   }
 
 
@@ -408,9 +473,12 @@ export function createLight({ view, surface, miniLocationsField, audio, cooling,
       paintInjected(ctx, geom, now),
       paintCaret(ctx, geom, now),
     ];
+    const anyAnim = parts.some((p) => p.animate);
+    const onlyIdle = anyAnim && parts.every((p) => !p.animate || p.idleOnly);
     return {
       lit: parts.some((p) => p.lit),
-      animate: parts.some((p) => p.animate),
+      animate: anyAnim,
+      idleOnly: onlyIdle,
     };
   }
 

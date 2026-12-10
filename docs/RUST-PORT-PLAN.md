@@ -35,4 +35,4 @@ Reference oracle: `reference Swift `VASTEngine` (`$KRZ_SRC_ROOT/engine/`)` (Swif
 - **Wave 3:** `OriginalOwnerCommand` (19 families), all 57 Hobbes DSP blocks, `Algorithm` (31 topologies), terminal AMP/Pan/DAC. (Gate: bit-exact Tier A + Tier B all families/31 ALGs `SNR >= 100 dB`.)
 - **Wave 4:** Pre-allocated `VoicePool`, `ScheduledEventQueue`, `PatchLoader`, `ProgramEditor`, `EffectEditor`, `vast-host` CLI + 13-op JSON-RPC bridge. (Gate: dry Tier B `SNR >= 100 dB`, Tier C 2,377-patch sweep `SNR >= 95 dB`.)
 - **Wave 5:** DigiTech `GlobalEffect` (all 27 configs) + `BiquadSection` + wet smoothing. (Gate: Tier B 27 configs `SNR >= 85 dB`; swap `server.mjs` onto Rust `vast-host` → 7/7 `server.test.mjs` + 7/7 `test-browser.mjs`.)
-- **Wave 6:** Wire `vast-wasm` AudioWorklet + IndexedDB ROM/bank cache + 44.1/48 kHz fallback into `apps/repl/`. (Gate: `test-browser.mjs` passes with zero native server running.)
+- **Wave 6:** Wire `vast-wasm` AudioWorklet + IndexedDB ROM/bank cache + 44.1/48 kHz fallback into `apps/phosphor/`. (Gate: `test-browser.mjs` passes with zero native server running.)

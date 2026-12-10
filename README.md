@@ -57,7 +57,7 @@ await hobbes.dispose();
 
 - `bin/hobbes.mjs` — Zero-dependency agent-first `hobbes` CLI (declarative noun-verb schema, JSON/JSONL, strict validation)
 - `packages/hobbes/` (`@krz/hobbes`) — Unforked Strudel 1.3 plugin, K2000 VAST/DigiTech compiler, and Node+WASM runtime (`@krz/hobbes/runtime`)
-- `apps/repl/` (`@krz/repl`) — Browser live-coding REPL (`@strudel/codemirror`, WASM AudioWorklet, `@strudel/hydra`)
+- `apps/phosphor/` (`@krz/phosphor`) — WebGL2 Nitzotz CRT live-coding REPL (`@strudel/codemirror`, WASM AudioWorklet)
 - `server/` (`@krz/server`) — Local HTTP/WebSocket bridge (`http://127.0.0.1:4175`)
 - `engine-rs/` — Cross-platform Rust workspace (`krz-format`, `vast-core`, `vast-wasm`, `vast-host`, `vast-parity`)
 - `assets/` — K2000 hardware schema (`k2000-schema.json`), `vast_wasm.wasm`, and `assets/bundle/` (`k2000_pcm.bin`, 260 gzipped banks, 47 factory FX, `patch-index.json.gz`)
@@ -72,7 +72,7 @@ npm run test:cli                                       # WASM-vs-native 0-LSB pa
 npm run docs:check                                     # Verify generated agent docs & skill refs are in sync
 npm run test:evals                                     # Agent skill spec & Hobbes scenario evals
 npm run test:all                                       # Full workspace suite (JS, server, browser, WASM)
-npm run dev                                            # Start browser REPL (http://localhost:5175)
-npm run build                                          # Production Vite build of apps/repl
+npm run dev                                            # Start Phosphor CRT REPL (http://localhost:5176)
+npm run build                                          # Production Vite build of apps/phosphor
 cd engine-rs && cargo test --workspace --release       # Run Rust engine & 42-plan parity suite
 ```

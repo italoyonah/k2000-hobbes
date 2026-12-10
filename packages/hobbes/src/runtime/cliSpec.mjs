@@ -387,7 +387,6 @@ export const COMMANDS = [
       { name: "--open", type: "boolean", description: "Open the REPL URL in the default browser" },
       { name: "--url-only", type: "boolean", description: "Print shareable #code=... URL and exit 0" },
       { name: "--base-url", type: "string", description: "Base URL for --url-only" },
-      { name: "--ui", type: "string", enum: ["phosphor", "repl"], default: "phosphor", description: "Browser UI build to serve" },
     ],
     examples: [
       "hobbes repl track.js --url-only --json",

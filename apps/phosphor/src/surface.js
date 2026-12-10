@@ -67,25 +67,48 @@ export function createSurface({ view, canvas, onFallback }) {
   let box = { left: 0, top: 0, width: 1, height: 1 };
   let dirty = true;
   let animating = false;
+  let idleThrottled = false;
   let frame = 0;
+  let idleTimer = 0;
   let manual = false;
   let manualNow = 0;
   let repaints = 0;
+  let layoutEpoch = 1;
   let editorAlpha = 0; // 0 during Bardo, eases smoothly 0 -> 1 during land
+  const sharedRange = document.createRange();
 
+  const IDLE_FRAME_MS = 42; // ~24 fps for slow 1.337s CP 1919 idle caret breath
   const clock = () => (manual ? manualNow : performance.now());
 
-  function schedule() {
-    if (frame || manual || lost || !renderer || document.hidden) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      step(clock());
-    });
+  function schedule(throttleIdle = false) {
+    if (manual || lost || !renderer || document.hidden) return;
+    if (!throttleIdle) {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = 0;
+      }
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        step(clock());
+      });
+      return;
+    }
+    if (frame || idleTimer) return;
+    idleTimer = setTimeout(() => {
+      idleTimer = 0;
+      if (frame || manual || lost || !renderer || document.hidden) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        step(clock());
+      });
+    }, IDLE_FRAME_MS);
   }
 
   function invalidate() {
     dirty = true;
-    schedule();
+    idleThrottled = false;
+    schedule(false);
   }
 
   function layout() {
@@ -107,6 +130,7 @@ export function createSurface({ view, canvas, onFallback }) {
     const w = Math.max(1, Math.round(width * nextDensity));
     const h = Math.max(1, Math.round(height * nextDensity));
     density = nextDensity;
+    layoutEpoch++;
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = signal.width = editorLayer.width = w;
       canvas.height = signal.height = editorLayer.height = h;
@@ -117,7 +141,7 @@ export function createSurface({ view, canvas, onFallback }) {
       }
       dirty = true;
     }
-    schedule();
+    schedule(false);
   }
 
   function geom() {
@@ -126,6 +150,7 @@ export function createSurface({ view, canvas, onFallback }) {
       height: signal.height,
       scale: density,
       box,
+      layoutEpoch,
       x: (clientX) => (clientX - box.left) * density,
       y: (clientY) => (clientY - box.top) * density,
     };
@@ -174,12 +199,16 @@ export function createSurface({ view, canvas, onFallback }) {
       ctx.restore();
     }
 
-    // 2. Line numbers from the gutter DOM
+    // 2. Line numbers from the gutter DOM (hoist computed styles out of loop)
     const gutterNums = view.dom.querySelectorAll(".cm-lineNumbers .cm-gutterElement");
     if (gutterNums.length) {
       ctx.save();
-      const gStyle = getComputedStyle(gutterNums[0]);
+      const firstVisible =
+        Array.from(gutterNums).find((el) => el.style.visibility !== "hidden" && el.textContent?.trim()) ??
+        gutterNums[0];
+      const gStyle = getComputedStyle(firstVisible);
       const gSize = parseFloat(gStyle.fontSize) || fontSize * 0.8;
+      const padRight = parseFloat(gStyle.paddingRight) || 0;
       ctx.font = `${gSize * g.scale}px ${fontFamily}`;
       ctx.textBaseline = "alphabetic";
       ctx.textAlign = "right";
@@ -188,24 +217,24 @@ export function createSurface({ view, canvas, onFallback }) {
       gProbe.font = ctx.font;
       const gAsc = gProbe.measureText("0").fontBoundingBoxAscent ?? gSize * g.scale * 0.8;
       for (const el of gutterNums) {
-        if (el.style.visibility === "hidden" || getComputedStyle(el).visibility === "hidden") continue;
+        if (el.style.visibility === "hidden") continue;
         const txt = el.textContent?.trim();
         if (!txt) continue;
         const rect = el.getBoundingClientRect();
-        if (rect.bottom < box.top || rect.top > box.top + box.height) continue;
-        const padRight = parseFloat(getComputedStyle(el).paddingRight) || 0;
+        if (rect.height === 0 || rect.bottom < box.top || rect.top > box.top + box.height) continue;
         const lineCenterY = rect.top + (rect.height - gSize) * 0.5;
         ctx.fillText(txt, g.x(rect.right - padRight), g.y(lineCenterY) + gAsc);
       }
       ctx.restore();
     }
 
-    // 3. Syntax-highlighted text runs (exact DOM layout & computed colors, incl. --cool)
+    // 3. Syntax-highlighted text runs (cached computed colors + shared Range)
     ctx.save();
     ctx.font = fontStr;
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
-    const range = document.createRange();
+    const range = sharedRange;
+    const colorCache = new WeakMap();
     const walker = document.createTreeWalker(view.contentDOM, NodeFilter.SHOW_TEXT);
     const clipTop = box.top - 40;
     const clipBot = box.top + box.height + 40;
@@ -222,7 +251,12 @@ export function createSurface({ view, canvas, onFallback }) {
       const rects = range.getClientRects();
       if (!rects.length) continue;
 
-      ctx.fillStyle = getComputedStyle(parent).color;
+      let fill = colorCache.get(parent);
+      if (!fill) {
+        fill = getComputedStyle(parent).color;
+        colorCache.set(parent, fill);
+      }
+      ctx.fillStyle = fill;
       if (rects.length === 1) {
         const r = rects[0];
         ctx.fillText(text, g.x(r.left), g.y(r.top) + ascent);
@@ -282,28 +316,32 @@ export function createSurface({ view, canvas, onFallback }) {
       }
 
       let wantAnim = false;
+      let anyFullRateAnim = false;
       for (const p of painters) {
         const r = p(context, g, now) || {};
-        if (r.animate) wantAnim = true;
+        if (r.animate) {
+          wantAnim = true;
+          if (!r.idleOnly) anyFullRateAnim = true;
+        }
       }
       animating = wantAnim;
+      idleThrottled = wantAnim && !anyFullRateAnim;
       repaints++;
 
-      renderer.beginFrame();
-      renderer.setScene(signal);
-      renderer.drawScene();
+      renderer.uploadSignal(signal);
       keepGoing = renderer.endFrame(now, rows) || animating;
     } else {
       keepGoing = renderer.render(now, rows);
     }
 
-    if (keepGoing && !manual) schedule();
+    if (keepGoing && !manual) schedule(idleThrottled);
     return keepGoing;
   }
 
   const ro = new ResizeObserver(layout);
   ro.observe(scroller);
   const onScroll = () => {
+    layoutEpoch++;
     editorDirty = true;
     invalidate();
   };
@@ -357,6 +395,7 @@ export function createSurface({ view, canvas, onFallback }) {
       invalidate();
     },
     invalidateEditor() {
+      layoutEpoch++;
       editorDirty = true;
       invalidate();
     },
@@ -414,6 +453,8 @@ export function createSurface({ view, canvas, onFallback }) {
     },
     destroy() {
       cancelAnimationFrame(frame);
+      if (idleTimer) clearTimeout(idleTimer);
+      if (idleTimer) clearTimeout(idleTimer);
       ro.disconnect();
       scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", layout);

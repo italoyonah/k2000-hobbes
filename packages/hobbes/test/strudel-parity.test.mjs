@@ -87,7 +87,7 @@ test("Strudel all(), each(), slider(), and arbitrary JS helpers work inside Hobb
 });
 
 test("All REPL starter recipes compile cleanly in their declared modes", async () => {
-  const { RECIPES } = await import("../../../apps/repl/src/recipes.js");
+  const { RECIPES } = await import("./fixtures/recipes.mjs");
   for (const recipe of RECIPES) {
     const res = await compileHobbes(recipe.code, {
       ...baseOpts,

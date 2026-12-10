@@ -46,7 +46,7 @@ function discoverWasmPath(bundleDir, explicit) {
     process.env.HOBBES_WASM_PATH,
     join(bundleDir, "../vast_wasm.wasm"),
     join(REPO_ROOT, "assets/vast_wasm.wasm"),
-    join(REPO_ROOT, "apps/repl/public/vast_wasm.wasm"),
+    join(REPO_ROOT, "apps/phosphor/public/vast_wasm.wasm"),
     join(REPO_ROOT, "engine-rs/target/wasm32-unknown-unknown/release/vast_wasm.wasm"),
   ].filter(Boolean);
   for (const p of candidates) {
