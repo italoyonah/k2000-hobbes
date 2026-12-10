@@ -47,8 +47,7 @@ await hobbes.dispose();
 
 ## For AI Coding Agents
 
-- **Repository context:** [AGENTS.md](./AGENTS.md) (compact passive index + invariants + verification commands)
-- **LLM documentation map:** [docs/llms.txt](./docs/llms.txt) and single-file bundle [docs/llms-full.txt](./docs/llms-full.txt)
+- **Repository context:** [AGENTS.md](./AGENTS.md) (and [CLAUDE.md](./CLAUDE.md) shim for Claude Code) — compact passive index, guardrails, and verification commands
 - **Portable Agent Skill (`agentskills.io`):** [skills/k2000-hobbes/SKILL.md](./skills/k2000-hobbes/SKILL.md)
   - Install with Vercel Skills CLI: `npx skills add italoyonah/k2000-hobbes --skill k2000-hobbes`
   - Introspect the entire CLI programmatically via `hobbes describe` (or `hobbes --help --json`).
@@ -62,7 +61,7 @@ await hobbes.dispose();
 - `engine-rs/` — Cross-platform Rust workspace (`krz-format`, `vast-core`, `vast-wasm`, `vast-host`, `vast-parity`)
 - `assets/` — K2000 hardware schema (`k2000-schema.json`), `vast_wasm.wasm`, and `assets/bundle/` (`k2000_pcm.bin`, 260 gzipped banks, 47 factory FX, `patch-index.json.gz`)
 - `skills/k2000-hobbes/` — Portable `agentskills.io` skill + schema-generated references
-- `docs/` — `llms.txt`, `llms-full.txt`, `hobbes-language.md`, `vast-reference.md`
+- `docs/` — `hobbes-language.md`, `vast-reference.md`, `RUST-PORT-PLAN.md`, `TESTING-PLAN.md`
 
 ## Development & Verification Commands
 

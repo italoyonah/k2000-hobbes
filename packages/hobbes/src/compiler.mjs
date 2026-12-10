@@ -758,7 +758,7 @@ function classifyCompileError(error) {
       column = Number(locMatch[2]);
     }
   }
-  const out = { code, message: msg, reference: "docs/llms.txt" };
+  const out = { code, message: msg, reference: "skills/k2000-hobbes/SKILL.md" };
   if (hint) out.hint = hint;
   if (line !== null) out.line = line;
   if (column !== null) out.column = column;

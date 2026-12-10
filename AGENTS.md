@@ -1,21 +1,22 @@
 # k2000-hobbes Agent Instructions
 
 IMPORTANT: Prefer retrieval-led reasoning and deterministic validation over pre-training-led Strudel assumptions.
-Do not guess K2000 patch names, VAST algorithm slot spans, DSP function names, or DigiTech FX parameter bounds — query `hobbes patches`, `hobbes fx`, `hobbes schema`, or read the indexed references below first.
+Do not guess K2000 patch names, VAST algorithm slot spans, DSP function names, or DigiTech FX parameter bounds — query `hobbes patches list`, `hobbes fx presets`, `hobbes schema get`, `hobbes describe`, or read the indexed references below first.
 
 ## Hard Engineering Invariants
 
 1. **Never fork `@strudel/*`** — extend upstream Strudel 1.3 strictly via plugin/prototype registration (`packages/hobbes/src/k2000Controls.mjs`, `vastSignals.mjs`).
 2. **Preserve `.layer()` & `.jux()` collision safety** — `.layer(numericIndex, fn)` targets K2000 VAST layers `1..32`; `.layer(fn1, fn2)` delegates to upstream Strudel. Prefer `.k2layer(idx, fn)` in new Hobbes scores.
 3. **Single DSP boundary (`vast-plan-v1`)** — JS compiles scores to `vast-plan-v1` JSON; Rust (`vast-core` -> `vast-wasm` / `vast-host`) renders all K2000 VAST + DigiTech FX audio. Default Node CLI/API uses `assets/vast_wasm.wasm` (0-LSB bit-identical to `vast-host`).
-4. **Never silence or guess audio correctness** — after authoring or editing a Hobbes score, always run `hobbes score validate <file|-e> --mode strict --json` and `hobbes score render <file|-e> --fail-on-health --json` (add `-o out.wav` when writing audio) and verify `health.ok === true && !health.silent && !health.clipped && !health.hasNan`.
-5. **Schema-driven docs** — after modifying `assets/k2000-schema.json` or `packages/hobbes/src/`, regenerate docs via `npm run docs:build` and confirm `npm run docs:check` passes.
+4. **Never use WebAudio-only controls on `strict` K2000 lanes** — `lpf`, `lpq`, `hpf`, `bpf`, `room`, `delay`, `crush`, `distort`, `vowel`, `fm`, `orbit`, `bank`, `phaser` fail loudly (`E_WEBAUDIO_ONLY`). Use `.cutoff()`, `.res()`, `.f1()-.f4()`, `.bus("A"|"B"|"C"|"D")`, and `k2fx()`, or opt into `--mode compat` / `.k2compat()`. Always use bank-qualified patch IDs (`"10prg099.krz:0x90c9"`), `setcpm(bpm/4)` (never `setbpm`), and `.k2layer(1..32, fn)`.
+5. **Never silence or guess audio correctness** — after authoring or editing a Hobbes score, always run `hobbes score validate <file|-e> --mode strict --json` and `hobbes score render <file|-e> --fail-on-health --json` (add `-o out.wav` when writing audio) and verify `health.ok === true && !health.silent && !health.clipped && !health.hasNan`.
+6. **Schema-driven docs** — after modifying `assets/k2000-schema.json` or `packages/hobbes/src/`, regenerate docs via `npm run docs:build` and confirm `npm run docs:check` passes.
 
 ## Verification Commands
 
 - `npm test` — Upstream Strudel parity + `@krz/hobbes` conformance tests
 - `npm run test:cli` — Node+WASM vs native `vast-host` 0-LSB parity + agent-first CLI tests
-- `npm run docs:check` — Drift check for `AGENTS.md` index, `docs/llms*.txt`, `docs/vast-reference.md`, and skill refs
+- `npm run docs:check` — Drift check for `AGENTS.md` index, `docs/vast-reference.md`, and skill refs
 - `npm run test:evals` — Agent skill compliance & Hobbes score evaluation suite
 - `npm run test:server` / `npm run test:browser` / `npm run test:wasm` / `npm run test:all`
 - `cd engine-rs && cargo test --workspace --release` — Rust DSP + 42-plan parity suite
@@ -33,7 +34,7 @@ Do not guess K2000 patch names, VAST algorithm slot spans, DSP function names, o
 |rules:{tempo:setcpm/setcps(no-setbpm),even-only-global:LFO2/ASR2/FUN2/FUN4,lfo-rate-words:0..255,shared-master-intonation:true,prefer-k2layer:true,auto-literal-strings:prog/bus/f1-f4/keymap/intonation/fxv/fun,auto-segment24:signals}
 |skill:skills/k2000-hobbes/SKILL.md
 |refs:skills/k2000-hobbes/references/{vast-algorithms.md,dsp-functions-and-shorthands.md,modulators-and-envelopes.md,digitech-fx-and-master.md,patch-catalog-and-search.md,strudel-hybrid-and-hydra.md}
-|docs:docs/{llms.txt,llms-full.txt,hobbes-language.md,vast-reference.md,RUST-PORT-PLAN.md,TESTING-PLAN.md}
+|docs:docs/{hobbes-language.md,vast-reference.md,RUST-PORT-PLAN.md,TESTING-PLAN.md}
 |src-hobbes:packages/hobbes/src/{index.mjs,compiler.mjs,program.mjs,k2000Controls.mjs,scope.mjs,vastValidator.mjs,vastSignals.mjs,hydra.mjs,strict.mjs,autocomplete.mjs,editorTables.mjs,songBridge.mjs}
 |src-runtime:packages/hobbes/src/runtime/{index.mjs,cliSpec.mjs,wasmEngine.mjs,assetStore.mjs,nativeEngine.mjs,player.mjs,replLauncher.mjs,evalWorker.mjs,errors.mjs}
 |src-engine:engine-rs/crates/{krz-format,vast-core,vast-wasm,vast-host,vast-parity}

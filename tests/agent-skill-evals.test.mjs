@@ -21,7 +21,7 @@ function extractMarkdownLinks(md) {
   return links;
 }
 
-test("Agent skill, AGENTS.md, llms.txt, plugin metadata, and docs:check meet all spec budgets", async () => {
+test("Agent skill, AGENTS.md, CLAUDE.md, plugin metadata, and docs:check meet all spec budgets", async () => {
   const skillPath = join(REPO, "skills/k2000-hobbes/SKILL.md");
   const skill = await readFile(skillPath, "utf8");
   const fm = skill.match(/^---\n([\s\S]*?)\n---\n/);
@@ -42,23 +42,13 @@ test("Agent skill, AGENTS.md, llms.txt, plugin metadata, and docs:check meet all
     assert.ok(href.startsWith("references/"), `Expected 1-hop reference link, got ${href}`);
   }
 
-  // Every link in docs/llms.txt resolves
-  const llmsPath = join(REPO, "docs/llms.txt");
-  const llms = await readFile(llmsPath, "utf8");
-  for (const href of extractMarkdownLinks(llms)) {
-    const target = resolve(dirname(llmsPath), href);
-    assert.equal(existsSync(target), true, `Broken link in docs/llms.txt: ${href}`);
-  }
-
-  // AGENTS.md <= 8 KB with markers
+  // AGENTS.md <= 8 KB with markers, and CLAUDE.md imports @AGENTS.md
   const agents = await readFile(join(REPO, "AGENTS.md"), "utf8");
   assert.ok(Buffer.byteLength(agents, "utf8") <= 8192, "AGENTS.md exceeds 8 KB");
   assert.ok(agents.includes("<!-- BEGIN:HOBBES_COMPRESSED_INDEX -->"));
   assert.ok(agents.includes("<!-- END:HOBBES_COMPRESSED_INDEX -->"));
-
-  // llms-full.txt < 120 KB
-  const llmsFull = await readFile(join(REPO, "docs/llms-full.txt"), "utf8");
-  assert.ok(Buffer.byteLength(llmsFull, "utf8") < 120 * 1024, "llms-full.txt exceeds 120 KB");
+  const claudeMd = (await readFile(join(REPO, "CLAUDE.md"), "utf8")).trim();
+  assert.equal(claudeMd, "@AGENTS.md");
 
   // Plugin manifests
   const plugin = JSON.parse(await readFile(join(REPO, ".claude-plugin/plugin.json"), "utf8"));

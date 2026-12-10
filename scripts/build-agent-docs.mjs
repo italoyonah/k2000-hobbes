@@ -15,8 +15,6 @@
  *   - skills/k2000-hobbes/references/digitech-fx-and-master.md
  *   - docs/vast-reference.md
  *   - AGENTS.md (updates <!-- BEGIN:HOBBES_COMPRESSED_INDEX --> ... <!-- END:HOBBES_COMPRESSED_INDEX -->)
- *   - docs/llms.txt
- *   - docs/llms-full.txt
  */
 
 import { existsSync } from "node:fs";
@@ -319,55 +317,13 @@ function buildCompressedIndex() {
     "|rules:{tempo:setcpm/setcps(no-setbpm),even-only-global:LFO2/ASR2/FUN2/FUN4,lfo-rate-words:0..255,shared-master-intonation:true,prefer-k2layer:true,auto-literal-strings:prog/bus/f1-f4/keymap/intonation/fxv/fun,auto-segment24:signals}",
     "|skill:skills/k2000-hobbes/SKILL.md",
     "|refs:skills/k2000-hobbes/references/{vast-algorithms.md,dsp-functions-and-shorthands.md,modulators-and-envelopes.md,digitech-fx-and-master.md,patch-catalog-and-search.md,strudel-hybrid-and-hydra.md}",
-    "|docs:docs/{llms.txt,llms-full.txt,hobbes-language.md,vast-reference.md,RUST-PORT-PLAN.md,TESTING-PLAN.md}",
+    "|docs:docs/{hobbes-language.md,vast-reference.md,RUST-PORT-PLAN.md,TESTING-PLAN.md}",
     "|src-hobbes:packages/hobbes/src/{index.mjs,compiler.mjs,program.mjs,k2000Controls.mjs,scope.mjs,vastValidator.mjs,vastSignals.mjs,hydra.mjs,strict.mjs,autocomplete.mjs,editorTables.mjs,songBridge.mjs}",
     "|src-runtime:packages/hobbes/src/runtime/{index.mjs,cliSpec.mjs,wasmEngine.mjs,assetStore.mjs,nativeEngine.mjs,player.mjs,replLauncher.mjs,evalWorker.mjs,errors.mjs}",
     "|src-engine:engine-rs/crates/{krz-format,vast-core,vast-wasm,vast-host,vast-parity}",
     "|server-api:server/server.mjs:{GET /api,/api/health,/api/catalog,/api/hobbes/reference;POST /api/hobbes/validate,/api/hobbes/render,/api/hobbes/eval,/api/hobbes/hush,/api/hobbes/bake-song}",
     "<!-- END:HOBBES_COMPRESSED_INDEX -->",
   ].join("\n");
-}
-
-// ---------------------------------------------------------------------------
-// 7. docs/llms.txt (llmstxt.org strict spec + Stripe mandates)
-// ---------------------------------------------------------------------------
-function buildLlmsTxt() {
-  const romCount =
-    (manifest.summary?.romOnlyPatches ?? 0) + (manifest.summary?.synthOnlyPatches ?? 0);
-  const ramCount = manifest.summary?.ramSamplePatches ?? 0;
-
-  return `# k2000-hobbes
-
-> Kurzweil K2000 VAST synthesizer engine (zero-Rust-install Node + \`vast_wasm.wasm\` runtime, 0-LSB bit-identical to native Rust \`vast-host\`) and Hobbes — a K2000 VAST-native Strudel 1.3 dialect with ${cat.patches.length} K2000 patches (${romCount} ROM/synth offline-ready, ${ramCount} RAM-sample), ${vast.algorithms.length} VAST algorithms, ${vast.dspFunctions.length} DSP functions, and ${factoryEffects.length} DigiTech effect presets.
-
-## Agent Guidelines (Read First)
-
-- Always validate Hobbes scores deterministically (\`hobbes score validate <file|-> --mode strict --json\` or \`-e '<code>'\`) and verify rendered audio health (\`hobbes score render <file|-> --fail-on-health --json\`) before returning code.
-- Never use WebAudio-only Strudel controls (\`lpf\`, \`lpq\`, \`hpf\`, \`bpf\`, \`room\`, \`delay\`, \`crush\`, \`distort\`, \`vowel\`, \`fm\`, \`orbit\`, \`bank\`, \`phaser\`) on \`strict\` K2000 lanes — use \`.cutoff()\`, \`.res()\`, \`.f1()-.f4()\`, \`.bus("A"|"B"|"C"|"D")\`, and \`k2fx()\`, or opt into \`--mode compat\` / \`.k2compat()\`.
-- Never guess K2000 patch IDs, ALG slot spans, or DigiTech FX parameters — query \`hobbes patches list --search <q> --rom-only --json\`, \`hobbes fx presets --json\`, \`hobbes schema get --alg <n> --json\`, or \`hobbes describe\`.
-- Always use bank-qualified patch IDs (e.g. \`"10prg099.krz:0x90c9"\`), \`setcpm(bpm/4)\` for tempo (never \`setbpm\`), and \`.k2layer(1..32, fn)\` for K2000 VAST layers.
-
-## Core Guides & Agent Skill
-
-- [Hobbes Agent Skill](../skills/k2000-hobbes/SKILL.md): Procedural workflow (discover -> compose -> validate -> render -> inspect), mode decision tree, and pre-training guardrails.
-- [Hobbes Language Guide](./hobbes-language.md): Complete guide to \`strict\`, \`hybrid\`, and \`compat\` modes, routing, VAST controls, modulators, and CLI workflow.
-- [Generated VAST & DigiTech Reference](./vast-reference.md): Schema-generated tables for all ${vast.algorithms.length} algorithms, ${vast.dspFunctions.length} DSP functions, modulators, ${factoryEffects.length} FX presets, and ${fxConfigs.length} FX configs.
-- [Complete Single-File Context](./llms-full.txt): Concatenated documentation bundle for single-shot LLM ingestion.
-
-## Modular References (On-Demand)
-
-- [VAST Algorithms (ALG 1-31)](../skills/k2000-hobbes/references/vast-algorithms.md): Block slot spans, routing topologies, and synthesis picks.
-- [DSP Functions & Shorthands](../skills/k2000-hobbes/references/dsp-functions-and-shorthands.md): All ${vast.dspFunctions.length} DSP blocks, parameter pages, \`src1\`/\`src2\`, and \`.cutoff()/.res()/.sep()/.shape()/.wrap()/.pwm()\`.
-- [Modulators, Envelopes & CCs](../skills/k2000-hobbes/references/modulators-and-envelopes.md): ${vast.lfoShapes.length} LFO shapes, ${vast.funOperations.length} FUN ops, ASR, 7-segment AMPENV/ENV2/ENV3, ${vast.controlSources.length} control sources, and CC16-31 rules.
-- [DigiTech FX & Master Controls](../skills/k2000-hobbes/references/digitech-fx-and-master.md): ${fxConfigs.length} FX configs, ${factoryEffects.length} factory presets, \`k2fx()\`, \`k2master()\`, \`k2bus()\`, and ${cat.intonations.length} intonation tables.
-- [Patch Catalog & Search](../skills/k2000-hobbes/references/patch-catalog-and-search.md): Offline-ready ROM/synth starter palette and deterministic \`hobbes patches\` queries.
-- [Strudel Hybrid & Hydra Interop](../skills/k2000-hobbes/references/strudel-hybrid-and-hydra.md): Mixing K2000 + Superdough, \`.k2compat()\`, \`.k2layer()\`, null-safe \`H()\`, and \`.fxv()\` cues.
-
-## Optional
-
-- [Rust Engine Port Plan](./RUST-PORT-PLAN.md): Cross-platform Rust (\`vast-core\`, \`vast-wasm\`, \`vast-host\`) architecture notes.
-- [Testing & Parity Plan](./TESTING-PLAN.md): Conformance, differential parity, browser, and WASM AudioWorklet verification suites.
-`;
 }
 
 // ---------------------------------------------------------------------------
@@ -378,7 +334,6 @@ const dspMd = buildDspFunctionsMd();
 const modMd = buildModulatorsMd();
 const fxMd = buildDigitechFxMd();
 const vastRefMd = buildVastReferenceMd(algMd, dspMd, modMd, fxMd);
-const llmsTxt = buildLlmsTxt();
 
 const agentsPath = join(REPO, "AGENTS.md");
 const existingAgents = await readFile(agentsPath, "utf8");
@@ -398,66 +353,6 @@ if (Buffer.byteLength(updatedAgents, "utf8") > 8192) {
   throw new Error(`AGENTS.md exceeds 8 KB budget (${Buffer.byteLength(updatedAgents, "utf8")} bytes)`);
 }
 
-// Read curated files to assemble deterministic docs/llms-full.txt
-const skillMd = await readFile(join(REPO, "skills/k2000-hobbes/SKILL.md"), "utf8");
-const skillBody = skillMd.replace(/^---\n[\s\S]*?\n---\n+/, "");
-const langMd = await readFile(join(REPO, "docs/hobbes-language.md"), "utf8");
-const patchRefMd = await readFile(
-  join(REPO, "skills/k2000-hobbes/references/patch-catalog-and-search.md"),
-  "utf8",
-);
-const hybridRefMd = await readFile(
-  join(REPO, "skills/k2000-hobbes/references/strudel-hybrid-and-hydra.md"),
-  "utf8",
-);
-
-const llmsFullTxt = [
-  AUTO_HEADER.trimEnd(),
-  "<!-- SOURCE: docs/llms.txt -->",
-  llmsTxt.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: skills/k2000-hobbes/SKILL.md -->",
-  skillBody.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: docs/hobbes-language.md -->",
-  langMd.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: skills/k2000-hobbes/references/vast-algorithms.md -->",
-  algMd.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: skills/k2000-hobbes/references/dsp-functions-and-shorthands.md -->",
-  dspMd.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: skills/k2000-hobbes/references/modulators-and-envelopes.md -->",
-  modMd.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: skills/k2000-hobbes/references/digitech-fx-and-master.md -->",
-  fxMd.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: skills/k2000-hobbes/references/patch-catalog-and-search.md -->",
-  patchRefMd.trim(),
-  "",
-  "---",
-  "",
-  "<!-- SOURCE: skills/k2000-hobbes/references/strudel-hybrid-and-hydra.md -->",
-  hybridRefMd.trim(),
-  "",
-].join("\n");
-
 const outputs = new Map([
   ["skills/k2000-hobbes/references/vast-algorithms.md", algMd],
   ["skills/k2000-hobbes/references/dsp-functions-and-shorthands.md", dspMd],
@@ -465,8 +360,6 @@ const outputs = new Map([
   ["skills/k2000-hobbes/references/digitech-fx-and-master.md", fxMd],
   ["docs/vast-reference.md", vastRefMd],
   ["AGENTS.md", updatedAgents],
-  ["docs/llms.txt", llmsTxt],
-  ["docs/llms-full.txt", llmsFullTxt],
 ]);
 
 const drifted = [];
@@ -486,11 +379,7 @@ if (CHECK_ONLY) {
     console.error("Agent docs out of sync! Run `npm run docs:build`. Drifted files:\n  - " + drifted.join("\n  - "));
     process.exit(1);
   }
-  console.log(
-    `OK: ${outputs.size} generated agent docs in sync (AGENTS.md: ${Buffer.byteLength(updatedAgents)} B, llms-full.txt: ${(Buffer.byteLength(llmsFullTxt) / 1024).toFixed(1)} KB)`,
-  );
+  console.log(`OK: ${outputs.size} generated agent docs in sync (AGENTS.md: ${Buffer.byteLength(updatedAgents)} B)`);
 } else {
-  console.log(
-    `Generated ${outputs.size} agent docs (AGENTS.md: ${Buffer.byteLength(updatedAgents)} B, llms.txt: ${Buffer.byteLength(llmsTxt)} B, llms-full.txt: ${(Buffer.byteLength(llmsFullTxt) / 1024).toFixed(1)} KB)`,
-  );
+  console.log(`Generated ${outputs.size} agent docs (AGENTS.md: ${Buffer.byteLength(updatedAgents)} B)`);
 }
