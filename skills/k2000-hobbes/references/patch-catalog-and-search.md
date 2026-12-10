@@ -30,22 +30,22 @@ Never guess patch IDs or rely on ambiguous bare names. Always pass full bank-qua
 ## Deterministic Discovery Commands
 
 ```bash
-# Search offline-ready ROM/synth patches with compact JSON projection
-hobbes patches --search "bass" --rom-only --json id,name,algorithm,layers
+# Search offline-ready ROM/synth patches with compact JSON/JSONL projection
+hobbes patches list --search "bass" --rom-only --json --fields id,name,algorithm,layers
 
 # Filter by VAST algorithm (e.g. ALG 8 shaper/wrap/PWM leads, ALG 27 hard sync)
-hobbes patches --alg 8 --rom-only --limit 15 --json id,name,layers,fxPresetName
+hobbes patches list --alg 8 --rom-only --limit 15 --jsonl --fields id,name,layers,fxPresetName
 
 # Browse all 260 banks with patch counts & RAM cache readiness
-hobbes patches --banks --limit 30 --json
+hobbes banks list --limit 30 --json
 
-# Deep-inspect one patch (layers, ALG slots, DSP blocks, FX preset, RAM sample status)
-hobbes patches --inspect "10prg099.krz:0x90c9" --json
+# Deep-inspect one patch (resolved VAST slots, DSP blocks, FX preset, RAM sample status)
+hobbes patches get "10prg099.krz:0x90c9" --json
 
 # Check RAM sample cache status or pre-fetch a bank / full pack
-hobbes setup --status --json
-hobbes setup --bank BEST106.KRZ
-hobbes setup --samples
+hobbes setup status --json
+hobbes setup fetch --bank BEST106.KRZ
+hobbes setup fetch --samples
 ```
 
 ## Keymaps (722 ROM + User Keymaps)

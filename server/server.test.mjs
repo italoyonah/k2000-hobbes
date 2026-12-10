@@ -31,10 +31,16 @@ after(async () => {
   if (tempDir) await rm(tempDir, { recursive: true, force: true });
 });
 
-test("health, catalog, and hobbes reference endpoints serve real K2000 metadata", async () => {
+test("discovery, health, catalog, reference, and structured 404/400 error handling", async () => {
+  const root = await api("/api");
+  assert.equal(root.status, 200);
+  assert.equal(root.data.ok, true);
+  assert.ok(Array.isArray(root.data.endpoints) && root.data.endpoints.includes("POST /api/hobbes/render"));
+
   const health = await api("/api/health");
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
+  assert.match(health.data.engine, /Rust native/i);
   assert.ok(health.data.patches > 2000);
   assert.equal(health.data.algorithms, 31);
   assert.equal(health.data.fxConfigs, 27);
@@ -43,6 +49,21 @@ test("health, catalog, and hobbes reference endpoints serve real K2000 metadata"
   assert.equal(ref.status, 200);
   assert.equal(ref.data.vastSchema.algorithms.length, 31);
   assert.equal(ref.data.effectSchema.configurations.length, 27);
+
+  const missing = await api("/api/hobbes/does-not-exist");
+  assert.equal(missing.status, 404);
+  assert.equal(missing.data.ok, false);
+  assert.equal(missing.data.error.code, "E_NOT_FOUND");
+
+  const badJson = await fetch(srv.url + "/api/hobbes/validate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{not-json",
+  });
+  assert.equal(badJson.status, 400);
+  const badJsonBody = await badJson.json();
+  assert.equal(badJsonBody.ok, false);
+  assert.equal(badJsonBody.error.code, "E_INVALID_JSON");
 });
 
 test("strict Hobbes ALG 10 acid bass with upstream Strudel .ply(2) renders real non-silent K2000 WAV audio", async () => {
@@ -59,6 +80,7 @@ test("strict Hobbes ALG 10 acid bass with upstream Strudel .ply(2) renders real 
   assert.equal(r.data.ok, true);
   assert.equal(r.data.telemetry.nanCount, 0);
   assert.equal(r.data.telemetry.clipCount, 0);
+  assert.equal(r.data.health.ok, true);
   assert.ok(r.data.telemetry.rmsLeftDB > -50, `Expected audible RMS, got ${r.data.telemetry.rmsLeftDB}`);
   assert.ok(r.data.telemetry.peakLeft > 0.01);
   // Confirm WAV download works

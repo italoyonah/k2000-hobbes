@@ -93,8 +93,8 @@ function buildVastAlgorithmsMd() {
     "## Inspecting Exact Allowed Functions",
     "",
     "```bash",
-    "hobbes schema --alg 2 --json",
-    "hobbes schema --fn \"2POLE LOWPASS\" --json",
+    "hobbes schema get --alg 2 --json",
+    "hobbes schema get --fn \"2POLE LOWPASS\" --json",
     "```",
     "",
   );
@@ -310,7 +310,7 @@ function buildCompressedIndex() {
     "<!-- BEGIN:HOBBES_COMPRESSED_INDEX -->",
     "[k2000-hobbes Index]|root: .",
     "|IMPORTANT: Prefer retrieval-led reasoning over pre-training-led reasoning. Query hobbes CLI or read indexed files before authoring scores or editing internals.",
-    "|cli:bin/hobbes.mjs:{patches(--list|--banks|--search|--alg|--rom-only|--ram-only|--inspect),fx(--list|--configs|--inspect),schema(--section|--alg|--fn),validate(--mode|--cycles),render(-o|--metrics-only|--stems|--bus-stems|--stems-dry),play(--loop|--watch),repl(--url-only|--open),setup(--status|--samples|--bank|--verify),mcp(--allow-play|--offline)}|flags:{--json [fields],--offline,stdin '-'}|exit:{0:ok,1:score,2:usage,3:runtime}",
+    "|cli:bin/hobbes.mjs:{patches(list|get),banks(list),fx(presets|configs|get),schema(get),score(validate|render|play),repl,setup(status|fetch|clean),describe}|flags:{--json,--jsonl,--format,--fields,-e/--code,--fail-on-health,--offline,stdin '-'}|exit:{0:ok,1:score/health,2:usage,3:runtime}",
     "|modes:{strict(CLI-default,K2000-only,no-WebAudio-DSP,no-Hydra),hybrid(K2000+Superdough+Hydra,offline-skips-Superdough),compat(maps-lpf->cutoff,lpq->res,room->k2fx.wet)}|switch:k2mode(m)|per-lane:.k2compat()",
     `|hobbes-methods:{${methodList.join(",")}}`,
     "|globals:{k2fx,k2master,k2bus,k2mode,fxv,fxcc,initHydra,clearHydra,H,setcpm,setcps,stack,all,each,hush}",
@@ -321,9 +321,9 @@ function buildCompressedIndex() {
     "|refs:skills/k2000-hobbes/references/{vast-algorithms.md,dsp-functions-and-shorthands.md,modulators-and-envelopes.md,digitech-fx-and-master.md,patch-catalog-and-search.md,strudel-hybrid-and-hydra.md}",
     "|docs:docs/{llms.txt,llms-full.txt,hobbes-language.md,vast-reference.md,RUST-PORT-PLAN.md,TESTING-PLAN.md}",
     "|src-hobbes:packages/hobbes/src/{index.mjs,compiler.mjs,program.mjs,k2000Controls.mjs,scope.mjs,vastValidator.mjs,vastSignals.mjs,hydra.mjs,strict.mjs,autocomplete.mjs,editorTables.mjs,songBridge.mjs}",
-    "|src-runtime:packages/hobbes/src/runtime/{index.mjs,wasmEngine.mjs,assetStore.mjs,nativeEngine.mjs,player.mjs,replLauncher.mjs,mcpServer.mjs,evalWorker.mjs,errors.mjs}",
+    "|src-runtime:packages/hobbes/src/runtime/{index.mjs,cliSpec.mjs,wasmEngine.mjs,assetStore.mjs,nativeEngine.mjs,player.mjs,replLauncher.mjs,evalWorker.mjs,errors.mjs}",
     "|src-engine:engine-rs/crates/{krz-format,vast-core,vast-wasm,vast-host,vast-parity}",
-    "|server-api:server/server.mjs:{GET /api/health,/api/catalog,/api/hobbes/reference;POST /api/hobbes/validate,/api/hobbes/render,/api/hobbes/eval,/api/hobbes/hush,/api/hobbes/bake-song}",
+    "|server-api:server/server.mjs:{GET /api,/api/health,/api/catalog,/api/hobbes/reference;POST /api/hobbes/validate,/api/hobbes/render,/api/hobbes/eval,/api/hobbes/hush,/api/hobbes/bake-song}",
     "<!-- END:HOBBES_COMPRESSED_INDEX -->",
   ].join("\n");
 }
@@ -342,9 +342,9 @@ function buildLlmsTxt() {
 
 ## Agent Guidelines (Read First)
 
-- Always validate Hobbes scores deterministically (\`hobbes validate <file|-> --mode strict --json\`) and verify rendered audio health (\`hobbes render <file|-> --metrics-only --json\`) before returning code.
+- Always validate Hobbes scores deterministically (\`hobbes score validate <file|-> --mode strict --json\` or \`-e '<code>'\`) and verify rendered audio health (\`hobbes score render <file|-> --fail-on-health --json\`) before returning code.
 - Never use WebAudio-only Strudel controls (\`lpf\`, \`lpq\`, \`hpf\`, \`bpf\`, \`room\`, \`delay\`, \`crush\`, \`distort\`, \`vowel\`, \`fm\`, \`orbit\`, \`bank\`, \`phaser\`) on \`strict\` K2000 lanes — use \`.cutoff()\`, \`.res()\`, \`.f1()-.f4()\`, \`.bus("A"|"B"|"C"|"D")\`, and \`k2fx()\`, or opt into \`--mode compat\` / \`.k2compat()\`.
-- Never guess K2000 patch IDs, ALG slot spans, or DigiTech FX parameters — query \`hobbes patches --search <q> --rom-only --json\`, \`hobbes fx --list --json\`, and \`hobbes schema --alg <n> --json\`.
+- Never guess K2000 patch IDs, ALG slot spans, or DigiTech FX parameters — query \`hobbes patches list --search <q> --rom-only --json\`, \`hobbes fx presets --json\`, \`hobbes schema get --alg <n> --json\`, or \`hobbes describe\`.
 - Always use bank-qualified patch IDs (e.g. \`"10prg099.krz:0x90c9"\`), \`setcpm(bpm/4)\` for tempo (never \`setbpm\`), and \`.k2layer(1..32, fn)\` for K2000 VAST layers.
 
 ## Core Guides & Agent Skill

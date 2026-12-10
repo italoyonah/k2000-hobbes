@@ -32,7 +32,7 @@ Hobbes supports standard Strudel tempo globals and labeled tracks (`$name:`):
     .bus("B")
     .level(-9)
   ```
-- **Patch selection:** Always prefer bank-qualified IDs from `hobbes patches --search <q> --json` (e.g. `"10prg099.krz:0x90c9"`). Bare names like `"Sweeper"` fail with `E_AMBIGUOUS_PATCH` when multiple banks contain a patch of the same name.
+- **Patch selection:** Always prefer bank-qualified IDs from `hobbes patches list --search <q> --json` (e.g. `"10prg099.krz:0x90c9"`). Bare names like `"Sweeper"` fail with `E_AMBIGUOUS_PATCH` (including matching `candidates` in `error.details.candidates`).
 - **Channel mix & routing:** `.ch(1..16)`, `.bus("A" | "B" | "C" | "D" | "program")`, `.pan(-1..1)`, `.level(-96..12)` (dB), `.muteLayers([2, 3])`.
 - **Stereo shadow channels:** `.jux(fn)` works cleanly on K2000 lanes by allocating a paired stereo shadow channel from the top of the 16-channel bank.
 
@@ -42,7 +42,7 @@ Every K2000 voice flows through `Pitch -> F1 -> F2 -> F3 -> F4 (Amp)` according 
 
 - **Auto-literal strings:** The Hobbes transpiler plugin automatically protects K2000 literal strings inside `.prog()`, `.bus()`, `.f1()-.f4()`, `.keymap()`, `.intonation()`, `.fxv()`, and `.fun()` so strings like `"2POLE LOWPASS"` or `"10prg099.krz:0x90c9"` are never parsed as Strudel mini-notation.
 - **Auto-segmented signals:** Continuous Strudel signals (`sine`, `saw`, `tri`, `rand`, `perlin`) passed into VAST controls automatically segment at 24 steps/cycle (`segment(24)`) into smooth MIDI CC16–31 automation.
-- **DSP block placement:** `.f1(fnName, params)`, `.f2(...)`, `.f3(...)`, `.f4(...)`, `.pitch(params)`. Slot spans depend on the active `.alg(1..31)` — query `hobbes schema --alg <n> --json` before placing blocks!
+- **DSP block placement:** `.f1(fnName, params)`, `.f2(...)`, `.f3(...)`, `.f4(...)`, `.pitch(params)`. Slot spans depend on the active `.alg(1..31)` — query `hobbes schema get --alg <n> --json` before placing blocks!
 - **Shorthand helpers:**
   - `.cutoff(hzOrPattern)` — Frequency on a compatible filter block (e.g. ALG 2 F1 `2POLE LOWPASS` or ALG 1 F1 `4POLE LOPASS W/SEP`)
   - `.res(dBOrPattern)` — Resonance on a compatible resonant filter block
@@ -70,7 +70,7 @@ Every K2000 voice flows through `Pitch -> F1 -> F2 -> F3 -> F4 (Amp)` according 
 ## 5. DigiTech Global FX, Master & Intonation
 
 - **Global FX:** `k2fx({ mode: "master" | "program", preset: "Sweet Hall", config: "Ultimate Reverb", wet: 45, bypassed: false, params: { ... } })`
-- **FX automation:** `.wet(pattern)` or `fxcc(ccNum, pattern)` (check allowed `realtimeControllers` via `hobbes fx --inspect <preset> --json`).
+- **FX automation:** `.wet(pattern)` or `fxcc(ccNum, pattern)` (check allowed `realtimeControllers` via `hobbes fx get <preset> --json`).
 - **Master & Bus Routing:**
   - `k2master({ tuningCents, transpose, intonation, tonic, keySwitch, velocityMap, pressureMap })`
   - `k2bus({ b, c, d })`
@@ -80,18 +80,18 @@ Every K2000 voice flows through `Pitch -> F1 -> F2 -> F3 -> F4 (Amp)` according 
 
 ```bash
 # 1. Discover verified assets
-hobbes patches --search "bass" --rom-only --json id,name,algorithm
-hobbes fx --list --json id,name,configurationName
-hobbes schema --alg 2 --json
+hobbes patches list --search "bass" --rom-only --json --fields id,name,algorithm
+hobbes fx presets --json --fields id,name,configurationName
+hobbes schema get --alg 2 --json
 
-# 2. Validate statically (<100 ms)
-hobbes validate score.js --mode strict --cycles 4 --json
+# 2. Validate statically (<100 ms; accepts file, stdin '-', or -e '<code>')
+hobbes score validate score.js --mode strict --cycles 4 --json
 
-# 3. Render deterministically via WASM & inspect audio health
-hobbes render score.js -o score.wav --cycles 4 --json metrics,health,warnings
+# 3. Render deterministically via WASM & inspect audio health (zero disk writes without -o)
+hobbes score render score.js --cycles 4 --fail-on-health --json --fields metrics,health,warnings
+hobbes score render score.js -o score.wav --cycles 4 --json --fields outPath,metrics,health
 
-# 4. Audition locally or generate a shareable REPL link
-hobbes play score.js
+# 4. Audition locally or generate a shareable Phosphor/REPL link
+hobbes score play score.js
 hobbes repl score.js --url-only
 ```
-EOF'

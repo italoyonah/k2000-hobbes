@@ -212,7 +212,29 @@ export async function createHobbesRuntime(opts = {}) {
       },
       missingRamSamples,
       warnings,
-      errors: res.errors || [],
+      errors: (res.errors || []).map((err) => {
+        if (!Array.isArray(err?.details?.candidates)) return err;
+        const enriched = err.details.candidates
+          .map((c) => {
+            const p = c?.id ? byId.get(String(c.id).toLowerCase()) : null;
+            if (!p) return c;
+            return {
+              ...c,
+              bank: p.bank,
+              algorithm: p.algorithm,
+              sampleKind: p.sampleKind,
+              samplesReady: assetStore.isPatchSamplesReady(p),
+            };
+          })
+          .sort((a, b) =>
+            a.sampleKind === b.sampleKind
+              ? String(a.id).localeCompare(String(b.id))
+              : a.sampleKind === "rom"
+                ? -1
+                : 1,
+          );
+        return { ...err, details: { ...err.details, candidates: enriched } };
+      }),
       vastPlan: res.vastPlan || null,
     };
   }
@@ -352,7 +374,31 @@ export async function createHobbesRuntime(opts = {}) {
           mono: entry.mono,
           portamento: entry.portamento,
           keymaps: entry.keymaps || [],
-          layerMeta: catPatch?.layerMeta || [],
+          layerMeta: (() => {
+            const fnById = new Map((schema?.vastSchema?.dspFunctions || []).map((f) => [f.id, f.name]));
+            const srcById = new Map((schema?.vastSchema?.controlSources || []).map((s) => [s.index, s.name]));
+            const resolveCtrl = (v) => (typeof v === "number" ? (srcById.get(v) ?? v) : v);
+            return (catPatch?.layerMeta || []).map((layer) => {
+              const slots = {};
+              for (const [slotKey, fnId] of Object.entries(layer.slots || {})) {
+                slots[slotKey] =
+                  typeof fnId === "number" ? { id: fnId, name: fnById.get(fnId) || String(fnId) } : fnId;
+              }
+              const blocks = {};
+              for (const [bKey, bVal] of Object.entries(layer.blocks || {})) {
+                if (!bVal || typeof bVal !== "object") {
+                  blocks[bKey] = bVal;
+                  continue;
+                }
+                const resolved = { ...bVal };
+                if ("control" in resolved) resolved.control = resolveCtrl(resolved.control);
+                if ("depth_ctrl" in resolved) resolved.depth_ctrl = resolveCtrl(resolved.depth_ctrl);
+                if ("source2" in resolved) resolved.source2 = resolveCtrl(resolved.source2);
+                blocks[bKey] = resolved;
+              }
+              return { ...layer, slots, blocks };
+            });
+          })(),
           ramSamples,
           effect: rawPatch.effect || null,
           example: `note("c3 e3 g3").prog("${entry.id}")`,
@@ -477,7 +523,7 @@ export async function createHobbesRuntime(opts = {}) {
       throw scoreError(
         kind === "config" ? "E_INVALID_FX_CONFIG" : "E_INVALID_FX_PRESET",
         `Unknown DigiTech FX ${kind || "preset/config"} "${raw}".`,
-        { hint: "Run hobbes fx --list --json or hobbes fx --configs --json." },
+        { hint: "Run hobbes fx presets --json or hobbes fx configs --json." },
       );
     },
 
@@ -526,7 +572,7 @@ export async function createHobbesRuntime(opts = {}) {
           (vast.dspFunctions || []).find((f) => norm(f.name).includes(norm(raw)));
         if (!match) {
           throw scoreError("E_INVALID_DSP_FN", `Unknown DSP function "${raw}".`, {
-            hint: "Run hobbes schema --section functions --json to list all 66 DSP functions.",
+            hint: "Run hobbes schema get --section functions --json to list all 66 DSP functions.",
           });
         }
         const compatibleSlots = [];

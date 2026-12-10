@@ -19,12 +19,32 @@ export function choice(v, values, field) {
 export function selector(rows, value, field) {
   const exact = rows?.find((row) => row.id === value);
   if (exact) return exact;
-  const matches = rows?.filter((row) => row.name?.toLowerCase() === String(value).toLowerCase()) ?? [];
-  check(
-    matches.length === 1,
+  const q = String(value ?? '').toLowerCase();
+  const matches = rows?.filter((row) => row.name?.toLowerCase() === q) ?? [];
+  if (matches.length === 1) return matches[0];
+  const err = new Error(
     (matches.length ? 'Ambiguous ' : 'Unknown ') + field + ' "' + value + '". Use a catalog ID.',
   );
-  return matches[0];
+  const toCandidate = (r) => ({
+    id: r.id,
+    name: r.name,
+    ...(typeof r.id === 'string' && r.id.includes(':') ? { bank: r.id.split(':')[0] } : {}),
+    ...(r.algorithm !== undefined ? { algorithm: r.algorithm } : {}),
+  });
+  if (matches.length > 1) {
+    err.details = {
+      totalMatches: matches.length,
+      candidates: matches.slice(0, 10).map(toCandidate),
+    };
+  } else if (q && Array.isArray(rows)) {
+    const subs = rows
+      .filter((r) => r.name?.toLowerCase().includes(q) || String(r.id ?? '').toLowerCase().includes(q))
+      .slice(0, 6);
+    if (subs.length > 0) {
+      err.details = { candidates: subs.map(toCandidate) };
+    }
+  }
+  throw err;
 }
 export function keys(object, allowed, field) {
   check(object && Object.getPrototypeOf(object) === Object.prototype, field + ' requires an options object');

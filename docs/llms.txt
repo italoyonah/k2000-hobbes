@@ -4,9 +4,9 @@
 
 ## Agent Guidelines (Read First)
 
-- Always validate Hobbes scores deterministically (`hobbes validate <file|-> --mode strict --json`) and verify rendered audio health (`hobbes render <file|-> --metrics-only --json`) before returning code.
+- Always validate Hobbes scores deterministically (`hobbes score validate <file|-> --mode strict --json` or `-e '<code>'`) and verify rendered audio health (`hobbes score render <file|-> --fail-on-health --json`) before returning code.
 - Never use WebAudio-only Strudel controls (`lpf`, `lpq`, `hpf`, `bpf`, `room`, `delay`, `crush`, `distort`, `vowel`, `fm`, `orbit`, `bank`, `phaser`) on `strict` K2000 lanes — use `.cutoff()`, `.res()`, `.f1()-.f4()`, `.bus("A"|"B"|"C"|"D")`, and `k2fx()`, or opt into `--mode compat` / `.k2compat()`.
-- Never guess K2000 patch IDs, ALG slot spans, or DigiTech FX parameters — query `hobbes patches --search <q> --rom-only --json`, `hobbes fx --list --json`, and `hobbes schema --alg <n> --json`.
+- Never guess K2000 patch IDs, ALG slot spans, or DigiTech FX parameters — query `hobbes patches list --search <q> --rom-only --json`, `hobbes fx presets --json`, `hobbes schema get --alg <n> --json`, or `hobbes describe`.
 - Always use bank-qualified patch IDs (e.g. `"10prg099.krz:0x90c9"`), `setcpm(bpm/4)` for tempo (never `setbpm`), and `.k2layer(1..32, fn)` for K2000 VAST layers.
 
 ## Core Guides & Agent Skill

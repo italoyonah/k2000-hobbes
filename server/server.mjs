@@ -8,6 +8,7 @@ import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
 import { compileToSongTracks, fxvEffects } from "@krz/hobbes";
+import { computeHealth } from "../packages/hobbes/src/runtime/wasmEngine.mjs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -57,13 +58,21 @@ function createWorkerSession() {
   };
 }
 
+function httpError(status, code, message, details) {
+  const err = new Error(message);
+  err.httpStatus = status;
+  err.code = code;
+  if (details) err.details = details;
+  return err;
+}
+
 function readJsonBody(req) {
   return new Promise((resolvePromise, rejectPromise) => {
     let data = "";
     req.on("data", (chunk) => {
       data += chunk;
       if (data.length > 512 * 1024) {
-        rejectPromise(new Error("Request body too large"));
+        rejectPromise(httpError(413, "E_BODY_TOO_LARGE", "Request body exceeds 512 KiB limit"));
         req.destroy();
       }
     });
@@ -72,7 +81,7 @@ function readJsonBody(req) {
       try {
         resolvePromise(JSON.parse(data));
       } catch (err) {
-        rejectPromise(new Error("Invalid JSON body: " + err.message));
+        rejectPromise(httpError(400, "E_INVALID_JSON", "Invalid JSON body: " + err.message));
       }
     });
     req.on("error", rejectPromise);
@@ -205,8 +214,8 @@ export async function createHobbesServer({
     const { compiled } = await compileScore(code, opts);
     if (!compiled.ok) return compiled;
     const { vastPlan, bpm, cycles, channelMap, ccBindings, warnings, mode, strudelLanes } = compiled;
-    if (vastPlan.lengthSeconds > 30) {
-      throw new Error("Offline renders support up to 30 seconds plus a 10 second tail");
+    if (vastPlan.lengthSeconds > 120) {
+      throw httpError(422, "E_RENDER_TOO_LONG", "Offline renders support up to 120 seconds plus tail");
     }
     const dir = await mkdtemp(join(tmpdir(), "hobbes-render-"));
     const keep = opts.saveWav !== false;
@@ -234,6 +243,7 @@ export async function createHobbesServer({
         ccBindings,
         warnings,
         telemetry,
+        health: computeHealth(telemetry),
       };
     } catch (error) {
       await rm(outPath, { force: true });
@@ -257,10 +267,31 @@ export async function createHobbesServer({
       const url = new URL(req.url, "http://127.0.0.1");
       const path = url.pathname;
 
+      if (req.method === "GET" && path === "/api") {
+        return sendJson(res, 200, {
+          ok: true,
+          name: "k2000-hobbes-bridge",
+          engine: "vast-host (Rust native)",
+          endpoints: [
+            "GET /api",
+            "GET /api/health",
+            "GET /api/catalog",
+            "GET /api/hobbes/reference",
+            "GET /api/hobbes/renders/<filename.wav>",
+            "POST /api/hobbes/validate",
+            "POST /api/hobbes/render",
+            "POST /api/hobbes/eval",
+            "POST /api/hobbes/hush",
+            "POST /api/hobbes/bake-song",
+            "WS /events",
+          ],
+        });
+      }
+
       if (req.method === "GET" && path === "/api/health") {
         return sendJson(res, 200, {
           ok: true,
-          engine: "VASTEngine (Swift bridge)",
+          engine: "vast-host (Rust native)",
           patches: native.catalog.patches.length,
           algorithms: vastSchema.algorithms.length,
           fxConfigs: effectSchema.configurations.length,
@@ -268,10 +299,10 @@ export async function createHobbesServer({
       }
 
       if (req.method === "GET" && path === "/api/catalog") {
-        return sendJson(res, 200, { patches: native.catalog.patches });
+        return sendJson(res, 200, { ok: true, patches: native.catalog.patches });
       }
 
-      if (req.method === "GET" && (path === "/api/hobbes/reference" || path === "/api/strudel/reference")) {
+      if (req.method === "GET" && path === "/api/hobbes/reference") {
         return sendJson(res, 200, {
           catalog: native.catalog,
           vastSchema,
@@ -286,33 +317,46 @@ export async function createHobbesServer({
         });
       }
 
-      if (req.method === "GET" && (path.startsWith("/api/hobbes/renders/") || path.startsWith("/api/strudel/renders/"))) {
+      if (req.method === "GET" && path.startsWith("/api/hobbes/renders/")) {
         const name = basename(path);
-        if (!/^[a-z0-9._-]+\.wav$/i.test(name)) return sendJson(res, 400, { ok: false, error: "Invalid filename" });
-        const wav = await readFile(join(rendersDir, name));
-        res.writeHead(200, { "Content-Type": "audio/wav", "Access-Control-Allow-Origin": "*" });
-        res.end(wav);
+        if (!/^[a-z0-9._-]+\.wav$/i.test(name)) {
+          return sendJson(res, 400, { ok: false, error: { code: "E_INVALID_FILENAME", message: "Invalid filename" } });
+        }
+        try {
+          const wav = await readFile(join(rendersDir, name));
+          res.writeHead(200, { "Content-Type": "audio/wav", "Access-Control-Allow-Origin": "*" });
+          res.end(wav);
+        } catch (err) {
+          if (err?.code === "ENOENT") {
+            return sendJson(res, 404, { ok: false, error: { code: "E_NOT_FOUND", message: `Render not found: ${name}` } });
+          }
+          throw err;
+        }
         return;
       }
 
-      if (req.method === "POST" && (path === "/api/hobbes/validate" || path === "/api/strudel/validate")) {
+      if (req.method === "POST" && path === "/api/hobbes/validate") {
         const body = await readJsonBody(req);
         const { compiled } = await compileScore(body.code, body);
         return sendJson(res, compiled.ok ? 200 : 422, {
           ...compiled,
+          ...(!compiled.ok && compiled.errors?.[0] ? { error: compiled.errors[0] } : {}),
           visualEventCount: compiled.visualEvents?.length ?? 0,
           visualEventsPreview: compiled.visualEvents?.slice(0, 32) ?? [],
           sampleEventsPreview: compiled.vastPlan?.events?.slice(0, 32) ?? [],
         });
       }
 
-      if (req.method === "POST" && (path === "/api/hobbes/render" || path === "/api/strudel/render")) {
+      if (req.method === "POST" && path === "/api/hobbes/render") {
         const body = await readJsonBody(req);
         const rendered = await renderOffline(body.code, body);
-        return sendJson(res, rendered.ok ? 200 : 422, rendered);
+        return sendJson(res, rendered.ok ? 200 : 422, {
+          ...rendered,
+          ...(!rendered.ok && rendered.errors?.[0] ? { error: rendered.errors[0] } : {}),
+        });
       }
 
-      if (req.method === "POST" && (path === "/api/hobbes/eval" || path === "/api/strudel/eval")) {
+      if (req.method === "POST" && path === "/api/hobbes/eval") {
         const body = await readJsonBody(req);
         const { compiled, worker } = await compileScore(body.code, body, true);
         if (!compiled.ok) return sendJson(res, 422, compiled);
@@ -350,23 +394,31 @@ export async function createHobbesServer({
         }
       }
 
-      if (req.method === "POST" && (path === "/api/hobbes/hush" || path === "/api/strudel/hush")) {
+      if (req.method === "POST" && path === "/api/hobbes/hush") {
         const body = await readJsonBody(req);
         await stopLive(body.releaseActive !== false);
         return sendJson(res, 200, { ok: true, epoch });
       }
 
-      if (req.method === "POST" && (path === "/api/hobbes/bake-song" || path === "/api/strudel/bake-song")) {
+      if (req.method === "POST" && path === "/api/hobbes/bake-song") {
         const body = await readJsonBody(req);
         const { compiled } = await compileScore(body.code, body);
-        if (!compiled.ok) return sendJson(res, 422, compiled);
+        if (!compiled.ok) return sendJson(res, 422, { ...compiled, ...(compiled.errors?.[0] ? { error: compiled.errors[0] } : {}) });
         const song = compileToSongTracks(compiled, { title: body.title });
         return sendJson(res, 200, { ok: true, song });
       }
 
-      sendJson(res, 404, { ok: false, error: "Not found" });
+      sendJson(res, 404, { ok: false, error: { code: "E_NOT_FOUND", message: `Route not found: ${req.method} ${path}` } });
     } catch (error) {
-      sendJson(res, 400, { ok: false, error: error?.message ?? String(error) });
+      const status = error?.httpStatus || 500;
+      sendJson(res, status, {
+        ok: false,
+        error: {
+          code: error?.code || (status === 500 ? "E_INTERNAL" : "E_BAD_REQUEST"),
+          message: error?.message ?? String(error),
+          ...(error?.details ? { details: error.details } : {}),
+        },
+      });
     }
   });
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -10,10 +10,11 @@ import { createHobbesRuntime } from "../index.mjs";
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const CLI = join(REPO, "bin/hobbes.mjs");
 
-async function runCli(args, { stdin = null } = {}) {
+async function runCli(args, { stdin = null, cwd = REPO, env = {} } = {}) {
   return new Promise((resolvePromise) => {
     const child = spawn(process.execPath, [CLI, ...args], {
-      cwd: REPO,
+      cwd,
+      env: { ...process.env, ...env },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let stdout = "";
@@ -120,35 +121,72 @@ $ram: note("c3 e3 g3").prog("${ramPatchId}").level(-3)`,
   }
 });
 
-test("CLI patches, fx, schema, and setup commands return clean projected JSON with exit 0", async () => {
-  const pSearch = await runCli(["patches", "--search", "Sweeper", "--rom-only", "--json", "id,name,algorithm"]);
+test("CLI noun-verb commands, resolved inspect, JSONL, schema-backed --fields, and legacy aliases", async () => {
+  const pSearch = await runCli(["patches", "list", "--search", "Sweeper", "--rom-only", "--json", "--fields", "id,name,algorithm"]);
   assert.equal(pSearch.code, 0, pSearch.stderr);
   const pRows = JSON.parse(pSearch.stdout);
   assert.ok(Array.isArray(pRows) && pRows.length >= 1);
   assert.deepEqual(Object.keys(pRows[0]).sort(), ["algorithm", "id", "name"]);
 
-  const pBanks = await runCli(["patches", "--banks", "--limit", "5", "--json"]);
+  // Empty search + valid row --fields must succeed with [] (not exit 2!)
+  const pEmpty = await runCli(["patches", "list", "--search", "zzzznotapatch", "--rom-only", "--json", "--fields", "id,name,algorithm"]);
+  assert.equal(pEmpty.code, 0, pEmpty.stdout + pEmpty.stderr);
+  assert.deepEqual(JSON.parse(pEmpty.stdout), []);
+
+  // Empty search + invalid field still fails with availableRowFields
+  const pEmptyBad = await runCli(["patches", "list", "--search", "zzzznotapatch", "--json", "--fields", "bogusField"]);
+  assert.equal(pEmptyBad.code, 2);
+  const pEmptyBadJson = JSON.parse(pEmptyBad.stdout);
+  assert.equal(pEmptyBadJson.error.code, "E_INVALID_JSON_FIELD");
+  assert.ok(pEmptyBadJson.error.details.availableRowFields.includes("id"));
+
+  // JSONL streaming output
+  const pJsonl = await runCli(["patches", "list", "--search", "bass", "--rom-only", "--limit", "3", "--jsonl", "--fields", "id,name"]);
+  assert.equal(pJsonl.code, 0, pJsonl.stderr);
+  const jsonlLines = pJsonl.stdout.trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(jsonlLines.length, 3);
+  assert.deepEqual(Object.keys(jsonlLines[0]).sort(), ["id", "name"]);
+
+  // banks list + legacy patches --banks
+  const pBanks = await runCli(["banks", "list", "--limit", "5", "--json"]);
   assert.equal(pBanks.code, 0);
   const banksData = JSON.parse(pBanks.stdout);
   assert.equal(banksData.total, 260);
   assert.equal(banksData.banks.length, 5);
 
-  const pInsp = await runCli(["patches", "--inspect", "10prg099.krz:0x90c9", "--json"]);
+  const pBanksLegacy = await runCli(["patches", "--banks", "--limit", "2", "--json"]);
+  assert.equal(pBanksLegacy.code, 0);
+  assert.equal(JSON.parse(pBanksLegacy.stdout).banks.length, 2);
+
+  // patches get resolves numeric DSP slot & control source IDs into readable names
+  const pInsp = await runCli(["patches", "get", "10prg099.krz:0x90c9", "--json"]);
   assert.equal(pInsp.code, 0);
   const insp = JSON.parse(pInsp.stdout);
   assert.equal(insp.patch.name, "Sweeper");
   assert.equal(insp.patch.layers, 3);
   assert.equal(insp.patch.sampleKind, "rom");
+  assert.equal(insp.patch.layerMeta[0].slots["1"].name, "2POLE LOWPASS");
+  assert.equal(insp.patch.layerMeta[0].blocks["F1:0"].control, "ENV2");
 
-  const fxList = await runCli(["fx", "--list", "--json"]);
+  // patches get on ambiguous bare name fails consistently with E_AMBIGUOUS_PATCH + candidates
+  const pAmb = await runCli(["patches", "get", "Sweeper", "--json"]);
+  assert.equal(pAmb.code, 1);
+  const pAmbJson = JSON.parse(pAmb.stdout);
+  assert.equal(pAmbJson.ok, false);
+  assert.equal(pAmbJson.error.code, "E_AMBIGUOUS_PATCH");
+  assert.ok(pAmbJson.error.details.candidates.length >= 2);
+  assert.equal(pAmbJson.error.details.candidates[0].sampleKind, "rom");
+
+  // fx presets, fx configs, fx get
+  const fxList = await runCli(["fx", "presets", "--json"]);
   assert.equal(fxList.code, 0);
   assert.equal(JSON.parse(fxList.stdout).total, 47);
 
-  const fxCfgs = await runCli(["fx", "--configs", "--json"]);
+  const fxCfgs = await runCli(["fx", "configs", "--json"]);
   assert.equal(fxCfgs.code, 0);
   assert.equal(JSON.parse(fxCfgs.stdout).total, 27);
 
-  const fxInsp = await runCli(["fx", "--inspect", "Sweet Hall", "--json"]);
+  const fxInsp = await runCli(["fx", "get", "Sweet Hall", "--json"]);
   assert.equal(fxInsp.code, 0);
   const fxData = JSON.parse(fxInsp.stdout);
   assert.equal(fxData.preset.id, 1);
@@ -156,41 +194,103 @@ test("CLI patches, fx, schema, and setup commands return clean projected JSON wi
   assert.ok(fxData.preset.parameters.length > 0);
   assert.notEqual(fxData.preset.parameters[0].defaultValue, null);
 
-  const schSum = await runCli(["schema", "--json"]);
+  // schema get
+  const schSum = await runCli(["schema", "get", "--json"]);
   assert.equal(schSum.code, 0);
   const sum = JSON.parse(schSum.stdout);
   assert.equal(sum.counts.patches, 2377);
   assert.equal(sum.counts.algorithms, 31);
   assert.equal(sum.counts.dspFunctions, 66);
 
-  const schAlg = await runCli(["schema", "--alg", "2", "--json"]);
+  const schAlg = await runCli(["schema", "get", "--alg", "2", "--json"]);
   assert.equal(schAlg.code, 0);
   assert.equal(JSON.parse(schAlg.stdout).algorithm.number, 2);
 
-  const schFn = await runCli(["schema", "--fn", "2POLE LOWPASS", "--json"]);
+  const schFn = await runCli(["schema", "get", "--fn", "2POLE LOWPASS", "--json"]);
   assert.equal(schFn.code, 0);
   assert.ok(JSON.parse(schFn.stdout).function.compatibleSlots.length > 0);
 
-  const st = await runCli(["setup", "--status", "--verify", "--json"]);
+  // setup status + dry-run clean
+  const st = await runCli(["setup", "status", "--verify", "--json"]);
   assert.equal(st.code, 0);
   const stData = JSON.parse(st.stdout);
   assert.equal(stData.core.wasmReady, true);
   assert.equal(stData.core.pcmRomSha256Ok, true);
   assert.equal(stData.core.factoryEffectsCount, 47);
   assert.equal(stData.core.romSynthPatchesReady, 1829);
+
+  const dryClean = await runCli(["setup", "clean", "--dry-run", "--json"]);
+  assert.equal(dryClean.code, 0);
+  assert.equal(JSON.parse(dryClean.stdout).dryRun, true);
+
+  // describe & --help --json
+  const desc = await runCli(["describe"]);
+  assert.equal(desc.code, 0);
+  const descJson = JSON.parse(desc.stdout);
+  assert.equal(descJson.ok, true);
+  assert.ok(descJson.commands.some((c) => c.id === "score.render"));
+  assert.equal(descJson.commands.some((c) => c.id === "mcp"), false, "MCP command must be removed");
+
+  const helpJson = await runCli(["score", "render", "--help", "--json"]);
+  assert.equal(helpJson.code, 0);
+  assert.equal(JSON.parse(helpJson.stdout).command.id, "score.render");
 });
 
-test("CLI validate, render (stems + bus-stems), repl --url-only, and exit codes 0/1/2/3", async () => {
+test("CLI strict parser rejects unknown flags with didYouMean, prevents --json filename swallowing, and catches conflicts", async () => {
+  // Unknown flag --output suggests --out
+  const badFlag = await runCli(["score", "render", "-e", 'note("c3").prog("10prg099.krz:0x90c9")', "--output", "/tmp/x.wav", "--json"]);
+  assert.equal(badFlag.code, 2);
+  const badFlagJson = JSON.parse(badFlag.stdout);
+  assert.equal(badFlagJson.ok, false);
+  assert.equal(badFlagJson.error.code, "E_UNKNOWN_FLAG");
+  assert.ok(badFlagJson.error.details.didYouMean.includes("--out"));
+
+  // Unknown flag on patches list fails loudly
+  const bogus = await runCli(["patches", "list", "--bogus-flag", "--json"]);
+  assert.equal(bogus.code, 2);
+  assert.equal(JSON.parse(bogus.stdout).error.code, "E_UNKNOWN_FLAG");
+
+  // --json never swallows a typo'd filename
+  const typoFile = await runCli(["validate", "--json", "nonexistent-score-file.js"]);
+  assert.equal(typoFile.code, 2);
+  assert.equal(JSON.parse(typoFile.stdout).error.code, "E_FILE_NOT_FOUND");
+
+  // Conflicting legacy action flags fail loudly
+  const conflict = await runCli(["patches", "--banks", "--inspect", "10prg099.krz:0x90c9", "--json"]);
+  assert.equal(conflict.code, 2);
+  assert.equal(JSON.parse(conflict.stdout).error.code, "E_CONFLICTING_FLAGS");
+
+  // Conflicting -e and file positional fail loudly
+  const bothInputs = await runCli(["validate", "-", "-e", 'note("c3").prog("10prg099.krz:0x90c9")', "--json"]);
+  assert.equal(bothInputs.code, 2);
+  assert.equal(JSON.parse(bothInputs.stdout).error.code, "E_CONFLICTING_FLAGS");
+
+  // Removed `mcp` command fails cleanly with exit 2
+  const mcpGone = await runCli(["mcp", "--json"]);
+  assert.equal(mcpGone.code, 2);
+  assert.equal(JSON.parse(mcpGone.stdout).error.code, "E_UNKNOWN_COMMAND");
+});
+
+test("CLI validate, render (no-disk-write default, stems, --fail-on-health), -e inline, repl, and exit codes 0/1/2/3", async () => {
   const work = await mkdtemp(join(tmpdir(), "hobbes-cli-"));
   try {
-    const badStrict = await runCli(["validate", "-", "--mode", "strict", "--json"], {
-      stdin: 'note("c3 e3").prog("10prg099.krz:0x90c9").lpf(800)',
-    });
+    // validate strict failure has unified top-level error + exitCode
+    const badStrict = await runCli(["score", "validate", "-e", 'note("c3 e3").prog("10prg099.krz:0x90c9").lpf(800)', "--mode", "strict", "--json"]);
     assert.equal(badStrict.code, 1);
     const badJson = JSON.parse(badStrict.stdout);
     assert.equal(badJson.ok, false);
+    assert.equal(badJson.exitCode, 1);
+    assert.equal(badJson.error.code, "E_WEBAUDIO_ONLY");
     assert.equal(badJson.errors[0].code, "E_WEBAUDIO_ONLY");
-    assert.ok(badJson.errors[0].hint);
+    assert.ok(badJson.error.hint);
+
+    // validate ambiguous patch includes self-healing candidates
+    const ambVal = await runCli(["score", "validate", "-e", 'note("c3").prog("Sweeper")', "--json"]);
+    assert.equal(ambVal.code, 1);
+    const ambJson = JSON.parse(ambVal.stdout);
+    assert.equal(ambJson.error.code, "E_AMBIGUOUS_PATCH");
+    assert.ok(Array.isArray(ambJson.error.details.candidates) && ambJson.error.details.candidates.length >= 2);
+    assert.equal(ambJson.error.details.candidates[0].sampleKind, "rom");
 
     const hyb = await runCli(["validate", "-", "--mode", "hybrid", "--json"], {
       stdin: 'stack(note("c3").prog("10prg099.krz:0x90c9"), note("c4").s("sawtooth"))',
@@ -199,16 +299,41 @@ test("CLI validate, render (stems + bus-stems), repl --url-only, and exit codes 
     const hybJson = JSON.parse(hyb.stdout);
     assert.ok(hybJson.warnings.some((w) => w.code === "W_HYBRID_STRUDEL_LANES_SKIPPED"));
 
-    const badField = await runCli(["schema", "--json", "nonExistentField"]);
+    const badField = await runCli(["schema", "get", "--json", "--fields", "nonExistentField"]);
     assert.equal(badField.code, 2);
     const badFieldJson = JSON.parse(badField.stdout);
     assert.equal(badFieldJson.error.code, "E_INVALID_JSON_FIELD");
     assert.ok(Array.isArray(badFieldJson.error.details.availableFields));
 
+    // Render without -o writes ZERO files in CWD
+    const emptyCwd = join(work, "clean-cwd");
+    await mkdir(emptyCwd, { recursive: true });
+    const noDisk = await runCli(
+      ["score", "render", "-e", 'note("c3 eb3 g3").prog("10prg099.krz:0x90c9")', "--cycles", "1", "--tail", "0.2", "--fail-on-health", "--json"],
+      { cwd: emptyCwd },
+    );
+    assert.equal(noDisk.code, 0, noDisk.stdout + noDisk.stderr);
+    const noDiskJson = JSON.parse(noDisk.stdout);
+    assert.equal(noDiskJson.ok, true);
+    assert.equal(noDiskJson.wroteWav, false);
+    assert.equal(noDiskJson.outPath, null);
+    assert.deepEqual(await readdir(emptyCwd), []);
+
+    // --fail-on-health exits 1 with E_AUDIO_HEALTH on silent audio
+    const silentFail = await runCli(
+      ["score", "render", "-e", 'note("c3").prog("PINKFL25.k25.krz:0x90ce")', "--cycles", "1", "--tail", "0.1", "--fail-on-health", "--json"],
+    );
+    assert.equal(silentFail.code, 1, silentFail.stdout);
+    const silentJson = JSON.parse(silentFail.stdout);
+    assert.equal(silentJson.ok, false);
+    assert.equal(silentJson.error.code, "E_AUDIO_HEALTH");
+    assert.equal(silentJson.health.silent, true);
+
+    // Explicit -o + --stems + --bus-stems writes all WAVs
     const stemsDir = join(work, "stems");
     const outWav = join(work, "mix.wav");
     const ren = await runCli(
-      ["render", "-", "-o", outWav, "--stems", stemsDir, "--bus-stems", "--stems-dry", "--cycles", "1", "--tail", "0.2", "--json"],
+      ["score", "render", "-", "-o", outWav, "--stems", stemsDir, "--bus-stems", "--stems-dry", "--cycles", "1", "--tail", "0.2", "--json"],
       {
         stdin: `setcpm(120/4)
 k2fx({ mode: "master", preset: "Sweet Hall", wet: 40 })
@@ -219,6 +344,7 @@ $lead: note("e4 b4").prog("10prg099.krz:0x90dd").bus("B").level(-9)`,
     assert.equal(ren.code, 0, ren.stderr);
     const renJson = JSON.parse(ren.stdout);
     assert.equal(renJson.ok, true);
+    assert.equal(renJson.wroteWav, true);
     assert.equal(renJson.health.ok, true);
     assert.equal(existsSync(outWav), true);
     assert.equal(existsSync(join(stemsDir, "mix.wav")), true);
@@ -227,118 +353,28 @@ $lead: note("e4 b4").prog("10prg099.krz:0x90dd").bus("B").level(-9)`,
     assert.equal(existsSync(join(stemsDir, "ch01-bass.wav")), true);
     assert.equal(existsSync(join(stemsDir, "ch02-lead.wav")), true);
 
-    const replUrl = await runCli(["repl", "-", "--url-only", "--json"], {
-      stdin: 'note("c3 e3 g3").prog("10prg099.krz:0x90c9")',
-    });
+    // repl --url-only works with inline -e
+    const replUrl = await runCli(["repl", "-e", 'note("c3 e3 g3").prog("10prg099.krz:0x90c9")', "--url-only", "--json"]);
     assert.equal(replUrl.code, 0);
     const replJson = JSON.parse(replUrl.stdout);
     assert.match(replJson.url, /#code=[zu]:/);
 
+    // Offline missing RAM sample exits 3
     const shadowBundle = join(work, "shadow-bundle");
     const emptyCache = join(work, "empty-cache");
     await mkdir(shadowBundle, { recursive: true });
     for (const f of ["manifest.json", "k2000_pcm.bin", "factory-effects.json", "patch-index.json.gz", "k2000-schema.json.gz", "banks"]) {
       await symlink(join(REPO, "assets/bundle", f), join(shadowBundle, f));
     }
-    const ramList = JSON.parse((await runCli(["patches", "--ram-only", "--limit", "1", "--json"])).stdout);
+    const ramList = JSON.parse((await runCli(["patches", "list", "--ram-only", "--limit", "1", "--json"])).stdout);
     const ramId = ramList.patches[0].id;
     const offlineFail = await runCli(
-      ["render", "-", "--metrics-only", "--offline", "--bundle-dir", shadowBundle, "--cache-dir", emptyCache, "--json"],
-      { stdin: `note("c3").prog("${ramId}")` },
+      ["score", "render", "-e", `note("c3").prog("${ramId}")`, "--offline", "--bundle-dir", shadowBundle, "--cache-dir", emptyCache, "--json"],
     );
     assert.equal(offlineFail.code, 3, offlineFail.stdout + offlineFail.stderr);
     const offlineJson = JSON.parse(offlineFail.stdout);
     assert.equal(offlineJson.error.code, "E_RAM_SAMPLE_MISSING");
   } finally {
     await rm(work, { recursive: true, force: true });
-  }
-});
-
-test("hobbes mcp stdio JSON-RPC 2.0 round-trip (tools, resources, render, play-gated)", async () => {
-  const child = spawn(process.execPath, [CLI, "mcp", "--offline"], {
-    cwd: REPO,
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-
-  const responses = new Map();
-  let buf = "";
-  child.stdout.setEncoding("utf8");
-  child.stdout.on("data", (chunk) => {
-    buf += chunk;
-    let idx;
-    while ((idx = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, idx).trim();
-      buf = buf.slice(idx + 1);
-      if (!line) continue;
-      const msg = JSON.parse(line);
-      if (msg.id !== undefined && responses.has(msg.id)) {
-        responses.get(msg.id)(msg);
-        responses.delete(msg.id);
-      }
-    }
-  });
-
-  let seq = 0;
-  const rpc = (method, params = {}) => {
-    const id = ++seq;
-    return new Promise((resolvePromise, rejectPromise) => {
-      const timer = setTimeout(() => rejectPromise(new Error(`MCP timeout on ${method}`)), 10000);
-      responses.set(id, (msg) => {
-        clearTimeout(timer);
-        resolvePromise(msg);
-      });
-      child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
-    });
-  };
-
-  try {
-    const init = await rpc("initialize", { protocolVersion: "2024-11-05", clientInfo: { name: "test", version: "1" } });
-    assert.equal(init.result.serverInfo.name, "k2000-hobbes");
-
-    const listed = await rpc("tools/list");
-    const names = listed.result.tools.map((t) => t.name);
-    assert.ok(names.includes("hobbes_patches"));
-    assert.ok(names.includes("hobbes_validate"));
-    assert.ok(names.includes("hobbes_render"));
-    assert.equal(names.includes("hobbes_play"), false, "hobbes_play must be hidden without --allow-play");
-
-    const resList = await rpc("resources/list");
-    assert.ok(resList.result.resources.some((r) => r.uri === "hobbes://llms.txt"));
-
-    const resRead = await rpc("resources/read", { uri: "hobbes://schema/summary" });
-    const summaryObj = JSON.parse(resRead.result.contents[0].text);
-    assert.equal(summaryObj.counts.patches, 2377);
-
-    const val = await rpc("tools/call", {
-      name: "hobbes_validate",
-      arguments: { code: 'note("c3 e3 g3").prog("10prg099.krz:0x90c9")', mode: "strict", cycles: 1 },
-    });
-    const valObj = JSON.parse(val.result.content[0].text);
-    assert.equal(valObj.ok, true);
-
-    const ren = await rpc("tools/call", {
-      name: "hobbes_render",
-      arguments: {
-        code: 'note("c3 e3 g3").prog("10prg099.krz:0x90c9")',
-        metricsOnly: true,
-        cycles: 1,
-        tailSeconds: 0.2,
-      },
-    });
-    const renObj = JSON.parse(ren.result.content[0].text);
-    assert.equal(renObj.ok, true);
-    assert.equal(renObj.engine, "wasm");
-    assert.equal(renObj.health.ok, true);
-
-    const errCall = await rpc("tools/call", {
-      name: "hobbes_render",
-      arguments: { code: 'note("c3").prog("10prg099.krz:0x90c9").lpf(500)', metricsOnly: true },
-    });
-    assert.equal(errCall.result.isError, true);
-    const errObj = JSON.parse(errCall.result.content[0].text);
-    assert.equal(errObj.error.code, "E_WEBAUDIO_ONLY");
-  } finally {
-    child.stdin.end();
-    child.kill("SIGTERM");
   }
 });

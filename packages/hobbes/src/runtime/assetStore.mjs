@@ -202,7 +202,7 @@ export class AssetStore {
     const entry = await this.getBankEntry(bankFile);
     if (!entry) {
       throw scoreError("E_UNKNOWN_PATCH", `Unknown K2000 bank "${bankFile}"`, {
-        hint: "Run hobbes patches --banks --json to list all 260 banks.",
+        hint: "Run hobbes banks list --json to list all 260 banks.",
       });
     }
     const cacheKey = entry.bankFile.toLowerCase();
@@ -218,33 +218,66 @@ export class AssetStore {
     const raw = String(selector || "").trim();
     if (!raw) {
       throw scoreError("E_UNKNOWN_PATCH", "Patch selector is empty.", {
-        hint: "Run hobbes patches --search <query> --json to pick a valid patch.",
+        hint: "Run hobbes patches list --search <query> --rom-only --json to pick a valid patch.",
       });
     }
     const lower = raw.toLowerCase();
+    const toCand = (p) => ({
+      id: p.id,
+      name: p.name,
+      bank: p.bank,
+      algorithm: p.algorithm,
+      sampleKind: p.sampleKind,
+      samplesReady: this.isPatchSamplesReady(p),
+    });
+    const sortRomFirst = (list) =>
+      [...list].sort((a, b) =>
+        a.sampleKind === b.sampleKind ? a.id.localeCompare(b.id) : a.sampleKind === "rom" ? -1 : 1,
+      );
+
     // 1. Exact ID match (e.g. 10prg099.krz:0x90c9)
-    let hit = idx.patches.find((p) => p.id.toLowerCase() === lower);
+    const hit = idx.patches.find((p) => p.id.toLowerCase() === lower);
     if (hit) return hit;
-    // 2. Exact name match
-    const exactNames = idx.patches.filter((p) => p.name.toLowerCase() === lower);
+
+    // 2. Exact name match (fail consistently on ambiguity with ROM-first candidates)
+    const exactNames = sortRomFirst(idx.patches.filter((p) => p.name.toLowerCase() === lower));
     if (exactNames.length === 1) return exactNames[0];
     if (exactNames.length > 1) {
-      // Deterministic tie-breaker: prefer ROM/synth first, then alphabetical id, or return first
-      return exactNames.sort((a, b) => (a.sampleKind === b.sampleKind ? a.id.localeCompare(b.id) : a.sampleKind === "rom" ? -1 : 1))[0];
+      throw scoreError(
+        "E_AMBIGUOUS_PATCH",
+        `Ambiguous patch selector "${raw}" matched ${exactNames.length} patches.`,
+        {
+          hint: `Use a bank-qualified ID such as "${exactNames[0].id}" or run hobbes patches list --search "${raw}" --json.`,
+          details: { totalMatches: exactNames.length, candidates: exactNames.slice(0, 10).map(toCand) },
+        },
+      );
     }
+
     // 3. Substring match
-    const subs = idx.patches.filter(
-      (p) => p.name.toLowerCase().includes(lower) || p.id.toLowerCase().includes(lower),
+    const subs = sortRomFirst(
+      idx.patches.filter((p) => p.name.toLowerCase().includes(lower) || p.id.toLowerCase().includes(lower)),
     );
     if (subs.length === 1) return subs[0];
     if (subs.length > 1) {
       throw scoreError("E_AMBIGUOUS_PATCH", `Ambiguous patch selector "${raw}" matched ${subs.length} patches.`, {
-        hint: `Use a bank-qualified ID such as "${subs[0].id}" or run hobbes patches --search "${raw}" --json.`,
-        details: { candidates: subs.slice(0, 8).map((p) => ({ id: p.id, name: p.name, sampleKind: p.sampleKind })) },
+        hint: `Use a bank-qualified ID such as "${subs[0].id}" or run hobbes patches list --search "${raw}" --json.`,
+        details: { totalMatches: subs.length, candidates: subs.slice(0, 10).map(toCand) },
       });
     }
+
+    // 4. Token-based fuzzy suggestions
+    const tokens = lower.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+    const fuzzy = tokens.length
+      ? sortRomFirst(
+          idx.patches.filter((p) => {
+            const hay = `${p.name} ${p.id}`.toLowerCase();
+            return tokens.some((t) => hay.includes(t));
+          }),
+        ).slice(0, 6)
+      : [];
     throw scoreError("E_UNKNOWN_PATCH", `No K2000 patch matching "${raw}".`, {
-      hint: "Run hobbes patches --search <query> --json to discover valid patch IDs.",
+      hint: "Run hobbes patches list --search <query> --rom-only --json to discover valid patch IDs.",
+      ...(fuzzy.length ? { details: { candidates: fuzzy.map(toCand) } } : {}),
     });
   }
 

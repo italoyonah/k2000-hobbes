@@ -51,6 +51,6 @@ Always inspect slot spans before placing DSP blocks — placing a 2-block or 3-b
 ## Inspecting Exact Allowed Functions
 
 ```bash
-hobbes schema --alg 2 --json
-hobbes schema --fn "2POLE LOWPASS" --json
+hobbes schema get --alg 2 --json
+hobbes schema get --fn "2POLE LOWPASS" --json
 ```

@@ -1,6 +1,6 @@
 //! Zero-copy linear-memory WASM FFI for BOTH:
 //! 1. Browser `AudioWorkletGlobalScope` real-time 128-frame playback (`vast_render_128`).
-//! 2. Node.js / CLI / MCP sample-accurate deterministic offline `vast-plan-v1` rendering
+//! 2. Node.js / CLI sample-accurate deterministic offline `vast-plan-v1` rendering
 //!    (`vast_offline_begin` -> `vast_offline_step` -> `vast_offline_metrics_json_*`)
 //!    with 0-LSB parity against native `vast-host`.
 

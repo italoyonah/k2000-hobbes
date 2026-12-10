@@ -709,7 +709,7 @@ function classifyCompileError(error) {
   let hint = error?.hint || null;
   if (error instanceof SyntaxError || /Unexpected token|Unexpected end|Invalid or unexpected token|Missing/i.test(msg)) {
     code = "E_SYNTAX";
-    hint ??= "Check JS/Strudel syntax and quotes; run hobbes validate <file> --json.";
+    hint ??= "Check JS/Strudel syntax and quotes; run hobbes score validate <file> --json.";
   } else if (/WebAudio DSP control|WebAudio-only control/i.test(msg)) {
     code = "E_WEBAUDIO_ONLY";
     const m = msg.match(/strict mode\.\s*(.+)$/);
@@ -719,28 +719,28 @@ function classifyCompileError(error) {
     hint ??= "Pass --mode hybrid or call k2mode('hybrid') when using Hydra visual helpers.";
   } else if (/Unknown Hobbes function/i.test(msg)) {
     code = "E_INVALID_DSP_FN";
-    hint ??= "Run hobbes schema --section functions --json to list all 66 valid K2000 DSP functions.";
+    hint ??= "Run hobbes schema get --section functions --json to list all 66 valid K2000 DSP functions.";
   } else if (/is a \d-block slot|is a continuation page|has no compatible/i.test(msg)) {
     code = "E_INVALID_SLOT";
-    hint ??= "Run hobbes schema --alg <1..31> --json to inspect slot spans and allowed DSP functions.";
+    hint ??= "Run hobbes schema get --alg <1..31> --json to inspect slot spans and allowed DSP functions.";
   } else if (/No K2000 (program|patch)|Unknown (program|patch)|Unable to resolve (program|patch)|No matching (program|patch)/i.test(msg)) {
     code = "E_UNKNOWN_PATCH";
-    hint ??= "Run hobbes patches --search <query> --json to find valid patch IDs.";
+    hint ??= "Run hobbes patches list --search <query> --rom-only --json to find valid patch IDs.";
   } else if (/Ambiguous (program|patch)/i.test(msg)) {
     code = "E_AMBIGUOUS_PATCH";
-    hint ??= "Pass a full bank-qualified patch ID like 10prg099.krz:0x90c9 from hobbes patches --search.";
+    hint ??= "Pass a full bank-qualified patch ID from error.details.candidates or run hobbes patches list --search <query> --json.";
   } else if (/Unknown FX preset|Unknown DigiTech preset/i.test(msg)) {
     code = "E_INVALID_FX_PRESET";
-    hint ??= "Run hobbes fx --list --json to list all 47 DigiTech factory presets.";
+    hint ??= "Run hobbes fx presets --json to list all 47 DigiTech factory presets.";
   } else if (/Unknown FX config|Unknown DigiTech config/i.test(msg)) {
     code = "E_INVALID_FX_CONFIG";
-    hint ??= "Run hobbes fx --configs --json to list all 27 DigiTech FX configurations.";
+    hint ??= "Run hobbes fx configs --json to list all 27 DigiTech FX configurations.";
   } else if (/FX parameter|param/i.test(msg) && /k2fx|FX|config/i.test(msg)) {
     code = "E_INVALID_FX_PARAM";
-    hint ??= "Run hobbes fx --inspect <preset|config> --json to inspect valid parameter bounds.";
+    hint ??= "Run hobbes fx get <preset|config> --json to inspect valid parameter bounds.";
   } else if (/realtime controller|fxcc|CC24|CC31/i.test(msg)) {
     code = "E_INVALID_FX_CC";
-    hint ??= "Check reserved CCs (CC1/CC6/CC16-31/CC24/CC31) or run hobbes fx --inspect <preset> --json.";
+    hint ??= "Check reserved CCs (CC1/CC6/CC16-31/CC24/CC31) or run hobbes fx get <preset> --json.";
   } else if (/sixteen channels|16 channels/i.test(msg)) {
     code = "E_CHANNEL_LIMIT";
     hint ??= "The K2000 supports at most 16 MIDI channels (including stereo shadow channels).";

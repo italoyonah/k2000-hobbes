@@ -2,106 +2,15 @@
 import { existsSync, watch } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, extname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
+import {
+  CLI_VERSION,
+  describeCli,
+  formatHelpText,
+  parseArgv,
+} from "../packages/hobbes/src/runtime/cliSpec.mjs";
+import { normalizeError, scoreError, usageError } from "../packages/hobbes/src/runtime/errors.mjs";
 import { createHobbesRuntime } from "../packages/hobbes/src/runtime/index.mjs";
-import { normalizeError, usageError } from "../packages/hobbes/src/runtime/errors.mjs";
-import { runMcpServer } from "../packages/hobbes/src/runtime/mcpServer.mjs";
-
-const VERSION = "0.1.0";
-
-const VALUE_FLAGS = new Set([
-  "--cache-dir",
-  "--bundle-dir",
-  "--search",
-  "--bank",
-  "--alg",
-  "--min-layers",
-  "--limit",
-  "--offset",
-  "--inspect",
-  "--section",
-  "--fn",
-  "--mode",
-  "--cycles",
-  "--start-cycle",
-  "--bpm",
-  "--beats-per-cycle",
-  "--solo",
-  "--mute",
-  "--plan-out",
-  "--song-out",
-  "-o",
-  "--out",
-  "--stems",
-  "--tail",
-  "--voices",
-  "--engine",
-  "--volume",
-  "--keep-wav",
-  "--port",
-  "--host",
-  "--base-url",
-  "--renders-dir",
-  "--timeout-ms",
-  "--samples-url",
-]);
-
-function parseCliArgs(argv) {
-  const positionals = [];
-  const flags = {};
-  let jsonMode = false;
-  let jsonFields = null;
-
-  for (let i = 0; i < argv.length; i++) {
-    const tok = argv[i];
-    if (tok === "--") {
-      positionals.push(...argv.slice(i + 1));
-      break;
-    }
-    if (tok === "--json") {
-      jsonMode = true;
-      const next = argv[i + 1];
-      if (next && !next.startsWith("-") && /^[a-zA-Z0-9_.,]+$/.test(next) && !existsSync(next)) {
-        const subcommands = new Set([
-          "patches", "fx", "schema", "validate", "render", "play", "repl", "setup", "mcp",
-        ]);
-        if (!subcommands.has(next)) {
-          jsonFields = next.split(",").map((s) => s.trim()).filter(Boolean);
-          i++;
-        }
-      }
-      continue;
-    }
-    if (tok.startsWith("--json=")) {
-      jsonMode = true;
-      const val = tok.slice("--json=".length).trim();
-      if (val) jsonFields = val.split(",").map((s) => s.trim()).filter(Boolean);
-      continue;
-    }
-    if (tok.startsWith("--") && tok.includes("=")) {
-      const eq = tok.indexOf("=");
-      const k = tok.slice(0, eq);
-      const v = tok.slice(eq + 1);
-      flags[k] = v;
-      continue;
-    }
-    if (VALUE_FLAGS.has(tok)) {
-      const next = argv[i + 1];
-      if (next === undefined) {
-        throw usageError("E_INVALID_FLAG", `Flag ${tok} requires a value.`);
-      }
-      flags[tok] = next;
-      i++;
-      continue;
-    }
-    if (tok.startsWith("-") && tok !== "-") {
-      flags[tok] = true;
-      continue;
-    }
-    positionals.push(tok);
-  }
-  return { positionals, flags, jsonMode, jsonFields };
-}
 
 function getDotPath(obj, path) {
   const parts = path.split(".");
@@ -125,27 +34,40 @@ function setDotPath(target, path, val) {
   cur[parts[parts.length - 1]] = val;
 }
 
-function projectJson(data, fields) {
+function projectJson(data, fields, command = null) {
   if (!fields || fields.length === 0) return data;
 
-  const listKey = ["patches", "banks", "presets", "configs"].find(
-    (k) => Array.isArray(data?.[k]) && data[k].length > 0,
-  );
-  if (listKey) {
-    const sampleRow = data[listKey][0];
-    const allInRow = fields.every((f) => getDotPath(sampleRow, f).found);
-    if (allInRow) {
-      return data[listKey].map((row) => {
-        const out = {};
-        for (const f of fields) setDotPath(out, f, getDotPath(row, f).value);
-        return out;
-      });
+  const listKey =
+    command?.listKey ||
+    ["patches", "banks", "presets", "configs"].find((k) => Array.isArray(data?.[k]));
+  const schemaRowFields = command?.rowFields || null;
+
+  if (listKey && Array.isArray(data?.[listKey])) {
+    const rows = data[listKey];
+    if (rows.length > 0) {
+      const sampleRow = rows[0];
+      const allInRow = fields.every((f) => getDotPath(sampleRow, f).found);
+      if (allInRow) {
+        return rows.map((row) => {
+          const out = {};
+          for (const f of fields) setDotPath(out, f, getDotPath(row, f).value);
+          return out;
+        });
+      }
+    } else if (schemaRowFields) {
+      const allKnownRowFields = fields.every((f) => schemaRowFields.includes(f.split(".")[0]));
+      if (allKnownRowFields) {
+        return [];
+      }
     }
   }
 
   const out = {};
   const available = Object.keys(data || {});
-  const rowKeys = listKey && data[listKey][0] ? Object.keys(data[listKey][0]) : [];
+  const rowKeys =
+    schemaRowFields ||
+    (listKey && Array.isArray(data?.[listKey]) && data[listKey][0] ? Object.keys(data[listKey][0]) : []);
+
   for (const f of fields) {
     const res = getDotPath(data, f);
     if (!res.found) {
@@ -161,9 +83,44 @@ function projectJson(data, fields) {
   return out;
 }
 
-async function readSourceInput(fileArg) {
+function emitStructured(data, { format, fields, command = null }) {
+  if (format === "jsonl") {
+    const listKey = command?.listKey;
+    if (listKey && Array.isArray(data?.[listKey])) {
+      const rows = fields ? projectJson(data, fields, command) : data[listKey];
+      const items = Array.isArray(rows) ? rows : [rows];
+      for (const item of items) {
+        process.stdout.write(JSON.stringify(item) + "\n");
+      }
+      return;
+    }
+    const projected = projectJson(data, fields, command);
+    if (Array.isArray(projected)) {
+      for (const item of projected) {
+        process.stdout.write(JSON.stringify(item) + "\n");
+      }
+    } else {
+      process.stdout.write(JSON.stringify(projected) + "\n");
+    }
+    return;
+  }
+
+  const projected = projectJson(data, fields, command);
+  process.stdout.write(JSON.stringify(projected, null, 2) + "\n");
+}
+
+async function readSourceInput(fileArg, inlineCode) {
+  if (inlineCode !== undefined) {
+    if (!String(inlineCode).trim()) {
+      throw usageError("E_CODE_EMPTY", "Inline -e/--code score was empty.");
+    }
+    return { code: String(inlineCode), sourceName: "inline" };
+  }
   if (!fileArg) {
-    throw usageError("E_USAGE", "Missing score file argument (pass a file path or '-' for stdin).");
+    throw usageError(
+      "E_USAGE",
+      "Missing score input (pass a file path, '-' for stdin, or -e/--code '<code>').",
+    );
   }
   if (fileArg === "-") {
     const chunks = [];
@@ -181,15 +138,6 @@ async function readSourceInput(fileArg) {
   return { code: await readFile(abs, "utf8"), sourceName: abs };
 }
 
-function numFlag(flags, key, fallback = undefined) {
-  if (flags[key] === undefined) return fallback;
-  const n = Number(flags[key]);
-  if (!Number.isFinite(n)) {
-    throw usageError("E_INVALID_FLAG", `Flag ${key} must be a finite number (got "${flags[key]}").`);
-  }
-  return n;
-}
-
 function formatTable(rows, columns) {
   if (rows.length === 0) return "(no results)";
   const widths = columns.map((c) =>
@@ -203,261 +151,120 @@ function formatTable(rows, columns) {
   return [header, sep, ...body].join("\n");
 }
 
-function printHelp(cmd) {
-  const rootHelp = `hobbes v${VERSION} — Kurzweil K2000 VAST + Hobbes CLI (Node + WASM single-engine runtime)
-
-Usage:
-  hobbes <command> [options]
-
-Commands:
-  patches [options]           List, search, or inspect the 2,377 K2000 patches and 260 banks
-  fx [options]                List or inspect 47 DigiTech FX presets and 27 configurations
-  schema [options]            Introspect K2000 VAST algorithms, DSP functions, sources, and DSL controls
-  validate <file|-> [opts]    Fast static + K2000 VAST compilation check (<100 ms, no WASM)
-  render <file|-> [opts]      Deterministic offline WASM render to WAV, stems, and telemetry JSON
-  play <file|-> [opts]        Render via WASM and audition through local speakers (--loop, --watch)
-  repl [file] [opts]          Serve browser REPL locally or print a shareable #code=... URL (--url-only)
-  setup [opts]                Check core bundle + RAM sample cache or download krz-samples-v1
-  mcp [opts]                  Start stdio JSON-RPC 2.0 MCP server for coding agents
-
-Global flags:
-  --json [fields]             Structured JSON output (optional comma-separated field projection)
-  --quiet, -q                 Suppress non-essential stderr status lines
-  --offline                   Never hit network (fail with exit 3 if RAM sample missing)
-  --cache-dir <dir>           Override RAM sample cache directory (env: HOBBES_CACHE_DIR)
-  --bundle-dir <dir>          Override core bundle directory (env: KRZ_BUNDLE_DIR)
-  --help, -h                  Show help for any command
-  --version, -V               Print version
-
-Examples:
-  hobbes patches --search "acid" --rom-only --json id,name,algorithm
-  hobbes fx --list --json id,name,configurationName
-  hobbes schema --alg 2 --json
-  echo 'note("c3 eb3 g3").prog("Sweeper")' | hobbes validate - --json
-  echo 'note("c3 eb3 g3").prog("Sweeper")' | hobbes render - -o out.wav --json metrics,health
-`;
-
-  const subHelps = {
-    patches: `hobbes patches [options]
-
-Options:
-  --list                List patches (default)
-  --banks               List all 260 banks with patch counts and RAM sample status
-  --search <query>      Case-insensitive search across name, id, bank, fx, keymaps
-  --bank <name>         Filter by bank filename (with or without .krz)
-  --alg <1..31>         Filter by VAST algorithm number
-  --rom-only            Only ROM/synth patches playable offline (1,829 patches)
-  --ram-only            Only RAM-sample patches (548 patches)
-  --cached-only         Only patches whose samples are present locally
-  --min-layers <n>      Minimum layer count
-  --limit <n>           Max results (default: 25; max: 500)
-  --offset <n>          Pagination offset (default: 0)
-  --inspect <selector>  Full inspection of one patch (id or name)
-  --json [fields]       JSON output`,
-    fx: `hobbes fx [options]
-
-Options:
-  --list                List all 47 DigiTech factory FX presets (default)
-  --configs             List all 27 DigiTech FX configurations with realtime CCs
-  --search <query>      Filter by name/kind
-  --inspect <id|name>   Inspect a preset or configuration with editable parameter bounds
-  --json [fields]       JSON output`,
-    schema: `hobbes schema [options]
-
-Options:
-  --section <name>      summary | algorithms | functions | sources | fx | intonations | maps | controls | all
-  --alg <1..31>         Inspect one VAST algorithm (routing, wires, slots, allowed functions)
-  --fn <id|name>        Inspect one DSP function (span, blockTypes, compatible slots)
-  --search <query>      Filter entries inside the selected section
-  --writable-only       When --section sources, only writable control sources
-  --json [fields]       JSON output`,
-    validate: `hobbes validate <file|-> [options]
-
-Options:
-  --mode <mode>         strict | hybrid | compat (default: strict)
-  --cycles <n>          Cycles to evaluate (default: 2)
-  --start-cycle <n>     Start cycle (default: 0)
-  --bpm <20..300>       Override BPM
-  --beats-per-cycle <n> Beats per cycle (default: 4)
-  --solo <tracks>       Comma-separated track names ($bass) or channel indices
-  --mute <tracks>       Comma-separated track names or channel indices
-  --plan-out <path>     Write compiled vast-plan-v1 JSON to disk
-  --song-out <path>     Write baked K2000 song tracks JSON to disk
-  --json [fields]       JSON output`,
-    render: `hobbes render <file|-> [options]
-
-Options:
-  -o, --out <path.wav>  Output stereo 16-bit 44.1 kHz WAV (defaults to <basename>.wav)
-  --metrics-only        Render audio in memory and emit telemetry without writing a WAV
-  --stems <dir>         Write mix.wav + per-channel stem WAVs into <dir>
-  --stems-dry           Bypass global DigiTech FX on per-channel stems
-  --bus-stems           Also write single-pass dry bus WAVs (bus-A..D.wav) into --stems <dir>
-  --mode <mode>         strict | hybrid | compat (default: strict)
-  --cycles <n>          Cycles to render (default: 2)
-  --start-cycle <n>     Start cycle (default: 0)
-  --tail <sec>          Reverb/release tail 0..30s (default: 0.75)
-  --solo <tracks>       Solo track(s)
-  --mute <tracks>       Mute track(s)
-  --bpm <20..300>       Override BPM
-  --beats-per-cycle <n> Beats per cycle (default: 4)
-  --voices <1..64>      Voice polyphony capacity (default: 24)
-  --plan-out <path>     Also dump compiled vast-plan-v1 JSON
-  --engine <kind>       wasm | native | auto (default: wasm)
-  --native              Shorthand for --engine native
-  --json [fields]       JSON output`,
-    play: `hobbes play <file|-> [options]
-
-Options:
-  --mode <mode>         strict | hybrid | compat (default: strict)
-  --cycles <n>          Cycles to render & play (default: 4)
-  --tail <sec>          Tail seconds (default: 1.0)
-  --solo <tracks>       Solo track(s)
-  --mute <tracks>       Mute track(s)
-  --bpm <20..300>       Override BPM
-  --loop                Loop playback until Ctrl+C
-  --watch, -w           Watch <file> for edits and hot-swap playback
-  --volume <0..2>       Playback volume scalar (default: 1.0)
-  --keep-wav <path>     Keep rendered WAV at <path> instead of deleting temp file
-  --json                Emit render + playback metadata JSON`,
-    repl: `hobbes repl [file] [options]
-
-Options:
-  --port <port>         Local HTTP server port (default: 5175; 0 = ephemeral)
-  --host <host>         Bind host (default: 127.0.0.1)
-  --open                Open the REPL URL in the default browser
-  --url-only            Print shareable #code=... URL and exit 0
-  --base-url <url>      Base URL for --url-only
-  --json [fields]       JSON output`,
-    setup: `hobbes setup [options]
-
-Options:
-  --status              Inspect core bundle + RAM sample cache health (default)
-  --samples             Download & verify full RAM sample pack (krz-samples-v1)
-  --bank <name>         Download RAM samples for one specific bank
-  --verify              Verify SHA-256 of PCM ROM
-  --clean               Remove cached RAM samples from cache directory
-  --json [fields]       JSON output`,
-    mcp: `hobbes mcp [options]
-
-Options:
-  --offline             Disable on-demand RAM sample downloads
-  --renders-dir <dir>   Default directory for rendered WAV outputs (default: ./renders)
-  --restrict-paths      Confine rendered WAV outputs inside --renders-dir
-  --allow-play          Expose optional hobbes_play speaker audition tool
-  --timeout-ms <ms>     Per-score evaluation timeout (default: 6000)`,
-  };
-
-  process.stdout.write((subHelps[cmd] || rootHelp) + "\n");
-}
-
-function emitJson(data, fields) {
-  const projected = projectJson(data, fields);
-  process.stdout.write(JSON.stringify(projected, null, 2) + "\n");
+function detectWantedFormat(argv) {
+  if (argv.includes("--jsonl")) return "jsonl";
+  if (argv.includes("--json") || argv.some((a) => a.startsWith("--json="))) return "json";
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--format" && argv[i + 1]) return argv[i + 1];
+    if (argv[i].startsWith("--format=")) return argv[i].slice("--format=".length);
+  }
+  const env = (process.env.HOBBES_FORMAT || "").trim().toLowerCase();
+  if (env === "json" || env === "jsonl") return env;
+  return "text";
 }
 
 async function main() {
-  const { positionals, flags, jsonMode, jsonFields } = parseCliArgs(process.argv.slice(2));
-  const cmd = positionals[0];
-  const quiet = Boolean(flags["--quiet"] || flags["-q"]);
+  const parsed = parseArgv(process.argv.slice(2));
+  const { metaAction, targetTokens, command, flags, positionals, format, fields } = parsed;
+  const isStructured = format === "json" || format === "jsonl";
+  const quiet = Boolean(flags["--quiet"]);
 
-  if (flags["--version"] || flags["-V"]) {
-    if (jsonMode) {
-      emitJson({ ok: true, name: "k2000-hobbes", version: VERSION, node: process.version }, jsonFields);
+  if (metaAction === "version") {
+    const payload = { ok: true, name: "k2000-hobbes", version: CLI_VERSION, node: process.version };
+    if (isStructured) emitStructured(payload, { format, fields });
+    else process.stdout.write(`k2000-hobbes ${CLI_VERSION}\n`);
+    return 0;
+  }
+
+  if (metaAction === "help") {
+    if (isStructured) {
+      emitStructured(describeCli(targetTokens), { format, fields });
     } else {
-      process.stdout.write(`k2000-hobbes ${VERSION}\n`);
+      process.stdout.write(formatHelpText(targetTokens) + "\n");
     }
     return 0;
   }
 
-  if (!cmd || flags["--help"] || flags["-h"] || cmd === "help") {
-    printHelp(cmd === "help" ? positionals[1] : cmd);
+  if (command.id === "describe") {
+    const desc = describeCli(positionals);
+    if (format === "text") {
+      process.stdout.write(formatHelpText(positionals) + "\n");
+    } else {
+      emitStructured(desc, { format, fields, command });
+    }
     return 0;
   }
 
-  const runtimeOpts = {
+  const runtime = await createHobbesRuntime({
     bundleDir: flags["--bundle-dir"],
     cacheDir: flags["--cache-dir"],
     samplesBaseUrl: flags["--samples-url"],
     offline: Boolean(flags["--offline"]),
     engine: flags["--native"] ? "native" : flags["--engine"] || "wasm",
     isolateEval: Boolean(flags["--sandbox"]),
-    evalTimeoutMs: numFlag(flags, "--timeout-ms", 6000),
-  };
+    evalTimeoutMs: flags["--timeout-ms"] ?? 6000,
+  });
 
-  if (cmd === "mcp") {
-    await runMcpServer({
-      bundleDir: flags["--bundle-dir"],
-      cacheDir: flags["--cache-dir"],
-      offline: Boolean(flags["--offline"]),
-      rendersDir: flags["--renders-dir"],
-      restrictPaths: Boolean(flags["--restrict-paths"]),
-      allowPlay: Boolean(flags["--allow-play"]),
-      timeoutMs: numFlag(flags, "--timeout-ms", 6000),
-    });
-    return 0;
-  }
-
-  const runtime = await createHobbesRuntime(runtimeOpts);
   try {
-    if (cmd === "patches") {
-      if (flags["--inspect"]) {
-        const res = await runtime.inspectPatch(flags["--inspect"]);
-        if (jsonMode) {
-          emitJson(res, jsonFields);
-        } else {
-          const p = res.patch;
-          process.stdout.write(
-            `${p.name} (${p.id})\n` +
-              `  Bank: ${p.bank} | ALG: ${p.algorithm} | Layers: ${p.layers} | Samples: ${p.sampleKind} (${p.samplesReady ? "ready" : "missing"})\n` +
-              `  FX: ${p.fxPresetName || "None"} (wet ${p.fxWetPercent}%) | Mono: ${p.mono} | Portamento: ${p.portamento}\n` +
-              `  Example: ${p.example}\n`,
-          );
-        }
-        return 0;
+    if (command.id === "patches.get") {
+      const res = await runtime.inspectPatch(positionals[0]);
+      if (isStructured) {
+        emitStructured(res, { format, fields, command });
+      } else {
+        const p = res.patch;
+        process.stdout.write(
+          `${p.name} (${p.id})\n` +
+            `  Bank: ${p.bank} | ALG: ${p.algorithm} | Layers: ${p.layers} | Samples: ${p.sampleKind} (${p.samplesReady ? "ready" : "missing"})\n` +
+            `  FX: ${p.fxPresetName || "None"} (wet ${p.fxWetPercent}%) | Mono: ${p.mono} | Portamento: ${p.portamento}\n` +
+            `  Example: ${p.example}\n`,
+        );
       }
+      return 0;
+    }
 
-      if (flags["--banks"]) {
-        const res = await runtime.listBanks({
-          search: flags["--search"],
-          limit: numFlag(flags, "--limit", 50),
-          offset: numFlag(flags, "--offset", 0),
-        });
-        if (jsonMode) {
-          emitJson(res, jsonFields);
-        } else {
-          process.stdout.write(
-            formatTable(
-              res.banks.map((b) => ({
-                bank: b.bankFile,
-                patches: b.patchCount,
-                ram: `${b.cachedRamSamples}/${b.ramSampleCount}`,
-                status: b.ready ? "ready" : "missing",
-              })),
-              [
-                { key: "bank", label: "BANK" },
-                { key: "patches", label: "PATCHES" },
-                { key: "ram", label: "RAM WAVS" },
-                { key: "status", label: "STATUS" },
-              ],
-            ) + `\n(${res.banks.length} of ${res.total} banks)\n`,
-          );
-        }
-        return 0;
+    if (command.id === "banks.list") {
+      const res = await runtime.listBanks({
+        search: flags["--search"],
+        limit: flags["--limit"] ?? 50,
+        offset: flags["--offset"] ?? 0,
+      });
+      if (isStructured) {
+        emitStructured(res, { format, fields, command });
+      } else {
+        process.stdout.write(
+          formatTable(
+            res.banks.map((b) => ({
+              bank: b.bankFile,
+              patches: b.patchCount,
+              ram: `${b.cachedRamSamples}/${b.ramSampleCount}`,
+              status: b.ready ? "ready" : "missing",
+            })),
+            [
+              { key: "bank", label: "BANK" },
+              { key: "patches", label: "PATCHES" },
+              { key: "ram", label: "RAM WAVS" },
+              { key: "status", label: "STATUS" },
+            ],
+          ) + `\n(${res.banks.length} of ${res.total} banks)\n`,
+        );
       }
+      return 0;
+    }
 
+    if (command.id === "patches.list") {
       const sampleKind = flags["--rom-only"] ? "rom" : flags["--ram-only"] ? "ram" : "all";
       const res = await runtime.listPatches({
         search: flags["--search"],
         bank: flags["--bank"],
-        alg: flags["--alg"] !== undefined ? numFlag(flags, "--alg") : undefined,
+        alg: flags["--alg"],
         sampleKind,
         cachedOnly: Boolean(flags["--cached-only"]),
-        minLayers: flags["--min-layers"] !== undefined ? numFlag(flags, "--min-layers") : undefined,
-        limit: numFlag(flags, "--limit", 25),
-        offset: numFlag(flags, "--offset", 0),
+        minLayers: flags["--min-layers"],
+        limit: flags["--limit"] ?? 25,
+        offset: flags["--offset"] ?? 0,
       });
-      if (jsonMode) {
-        emitJson(res, jsonFields);
+      if (isStructured) {
+        emitStructured(res, { format, fields, command });
       } else {
         process.stdout.write(
           formatTable(
@@ -483,35 +290,34 @@ async function main() {
       return 0;
     }
 
-    if (cmd === "fx") {
-      if (flags["--inspect"]) {
-        const res = await runtime.inspectFx(flags["--inspect"], {
-          kind: flags["--configs"] ? "config" : null,
-        });
-        if (jsonMode) {
-          emitJson(res, jsonFields);
-        } else if (res.kind === "preset") {
-          const p = res.preset;
-          process.stdout.write(
-            `FX Preset #${p.id}: ${p.name} (Config #${p.configurationId} ${p.configurationName})\n` +
-              `  Realtime CCs: [${p.realtimeControllers.join(", ")}]\n` +
-              `  Example: ${p.example}\n`,
-          );
-        } else {
-          const c = res.config;
-          process.stdout.write(
-            `FX Config #${c.id}: ${c.name} (${c.kind})\n` +
-              `  Realtime CCs: [${c.realtimeControllers.join(", ")}]\n` +
-              `  Example: ${c.example}\n`,
-          );
-        }
-        return 0;
+    if (command.id === "fx.get") {
+      const kind = flags["--kind"] || (flags["--configs"] ? "config" : null);
+      const res = await runtime.inspectFx(positionals[0], { kind });
+      if (isStructured) {
+        emitStructured(res, { format, fields, command });
+      } else if (res.kind === "preset") {
+        const p = res.preset;
+        process.stdout.write(
+          `FX Preset #${p.id}: ${p.name} (Config #${p.configurationId} ${p.configurationName})\n` +
+            `  Realtime CCs: [${p.realtimeControllers.join(", ")}]\n` +
+            `  Example: ${p.example}\n`,
+        );
+      } else {
+        const c = res.config;
+        process.stdout.write(
+          `FX Config #${c.id}: ${c.name} (${c.kind})\n` +
+            `  Realtime CCs: [${c.realtimeControllers.join(", ")}]\n` +
+            `  Example: ${c.example}\n`,
+        );
       }
+      return 0;
+    }
 
-      const kind = flags["--configs"] ? "configs" : "presets";
+    if (command.id === "fx.configs" || command.id === "fx.presets") {
+      const kind = command.id === "fx.configs" ? "configs" : "presets";
       const res = await runtime.listFx({ kind, search: flags["--search"] });
-      if (jsonMode) {
-        emitJson(res, jsonFields);
+      if (isStructured) {
+        emitStructured(res, { format, fields, command });
       } else if (kind === "configs") {
         process.stdout.write(
           formatTable(
@@ -552,37 +358,49 @@ async function main() {
       return 0;
     }
 
-    if (cmd === "schema") {
+    if (command.id === "schema.get") {
       const res = await runtime.getSchema({
         section: flags["--section"] || "summary",
-        alg: flags["--alg"] !== undefined ? numFlag(flags, "--alg") : undefined,
+        alg: flags["--alg"],
         fn: flags["--fn"],
         search: flags["--search"],
         writableOnly: Boolean(flags["--writable-only"]),
       });
-      if (jsonMode) {
-        emitJson(res, jsonFields);
+      if (isStructured) {
+        emitStructured(res, { format, fields, command });
       } else {
         process.stdout.write(JSON.stringify(res, null, 2) + "\n");
       }
       return 0;
     }
 
-    if (cmd === "validate") {
-      const { code } = await readSourceInput(positionals[1]);
+    if (command.id === "score.validate") {
+      const { code } = await readSourceInput(positionals[0], flags["--code"]);
       const res = await runtime.validate(code, {
         mode: flags["--mode"] || "strict",
-        cycles: numFlag(flags, "--cycles", 2),
-        startCycle: numFlag(flags, "--start-cycle", 0),
-        bpm: numFlag(flags, "--bpm"),
-        beatsPerCycle: numFlag(flags, "--beats-per-cycle", 4),
+        cycles: flags["--cycles"] ?? 2,
+        startCycle: flags["--start-cycle"] ?? 0,
+        bpm: flags["--bpm"],
+        beatsPerCycle: flags["--beats-per-cycle"] ?? 4,
         solo: flags["--solo"],
         mute: flags["--mute"],
         planOut: flags["--plan-out"],
         songOut: flags["--song-out"],
       });
-      if (jsonMode) {
-        emitJson(res, jsonFields);
+      if (isStructured) {
+        if (res.ok) {
+          emitStructured(res, { format, fields, command });
+        } else {
+          const first = res.errors?.[0] || { code: "E_EVAL_RUNTIME", message: "Validation failed." };
+          emitStructured(
+            {
+              ...res,
+              exitCode: 1,
+              error: first,
+            },
+            { format, fields, command },
+          );
+        }
       } else if (res.ok) {
         process.stdout.write(
           `OK (${res.mode}) — ${res.bpm} BPM, ${res.cycles} cycles (${res.durationSec.toFixed(2)}s), ` +
@@ -595,24 +413,23 @@ async function main() {
         for (const e of res.errors) {
           process.stderr.write(`error [${e.code}]: ${e.message}\n`);
           if (e.hint) process.stderr.write(`  hint: ${e.hint}\n`);
+          if (e.details?.candidates?.length) {
+            process.stderr.write(
+              `  candidates: ${e.details.candidates.slice(0, 6).map((c) => `${c.id} (${c.name})`).join(", ")}\n`,
+            );
+          }
         }
       }
       return res.ok ? 0 : 1;
     }
 
-    if (cmd === "render") {
-      const fileArg = positionals[1];
-      const { code, sourceName } = await readSourceInput(fileArg);
-      const metricsOnly = Boolean(flags["--metrics-only"]);
+    if (command.id === "score.render") {
+      const { code } = await readSourceInput(positionals[0], flags["--code"]);
       const stemsDir = flags["--stems"] || null;
-      let outPath = flags["-o"] || flags["--out"] || null;
-      if (!outPath && !stemsDir && !metricsOnly) {
-        const base =
-          fileArg === "-"
-            ? "hobbes-out"
-            : basename(sourceName, extname(sourceName)) || "hobbes-out";
-        outPath = `${base}.wav`;
-      }
+      const outPath = flags["--out"] || null;
+      // No surprise disk writes: default to in-memory metrics/health unless -o/--out or --stems is provided.
+      const metricsOnly = Boolean(flags["--metrics-only"]) || (!outPath && !stemsDir);
+
       const res = await runtime.render(code, {
         outPath,
         stemsDir,
@@ -620,24 +437,48 @@ async function main() {
         busStems: Boolean(flags["--bus-stems"]),
         metricsOnly,
         mode: flags["--mode"] || "strict",
-        cycles: numFlag(flags, "--cycles", 2),
-        startCycle: numFlag(flags, "--start-cycle", 0),
-        tailSeconds: numFlag(flags, "--tail", 0.75),
+        cycles: flags["--cycles"] ?? 2,
+        startCycle: flags["--start-cycle"] ?? 0,
+        tailSeconds: flags["--tail"] ?? 0.75,
         solo: flags["--solo"],
         mute: flags["--mute"],
-        bpm: numFlag(flags, "--bpm"),
-        beatsPerCycle: numFlag(flags, "--beats-per-cycle", 4),
-        voiceCapacity: numFlag(flags, "--voices", 24),
+        bpm: flags["--bpm"],
+        beatsPerCycle: flags["--beats-per-cycle"] ?? 4,
+        voiceCapacity: flags["--voices"] ?? 24,
         planOut: flags["--plan-out"],
         engine: flags["--native"] ? "native" : flags["--engine"] || "wasm",
       });
-      if (jsonMode) {
-        emitJson(res, jsonFields);
+
+      const healthFailed = Boolean(flags["--fail-on-health"]) && !res.health?.ok;
+      const payload = healthFailed
+        ? {
+            ...res,
+            ok: false,
+            exitCode: 1,
+            wroteWav: Boolean(res.outPath || (res.stems && res.stems.length > 0)),
+            error: {
+              code: "E_AUDIO_HEALTH",
+              message: `Rendered audio failed health checks: ${(res.health?.issues || []).join("; ")}`,
+              hint: "Adjust .level(), .cutoff(), .alg(), or patch selection and re-render.",
+              details: { health: res.health },
+            },
+          }
+        : {
+            ...res,
+            wroteWav: Boolean(res.outPath || (res.stems && res.stems.length > 0)),
+          };
+
+      if (isStructured) {
+        emitStructured(payload, { format, fields, command });
       } else {
         const m = res.metrics;
         process.stdout.write(
           `Rendered (${res.engine}) in ${res.renderTimeMs} ms (${res.realtimeFactor}x realtime)\n` +
-            (res.outPath ? `  WAV: ${res.outPath} (${res.outBytes} bytes)\n` : "") +
+            (res.outPath
+              ? `  WAV: ${res.outPath} (${res.outBytes} bytes)\n`
+              : !stemsDir && !flags["--metrics-only"]
+                ? "  WAV: (in-memory metrics only; pass -o <path.wav> to write audio)\n"
+                : "") +
             `  Duration: ${m.durationSec.toFixed(2)}s | RMS L/R: ${m.rmsLeftDB.toFixed(1)} / ${m.rmsRightDB.toFixed(1)} dBFS | ` +
             `Peak: ${Math.max(m.peakLeft, m.peakRight).toFixed(4)} | Health: ${res.health.ok ? "OK" : res.health.issues.join("; ")}\n`,
         );
@@ -645,30 +486,31 @@ async function main() {
           process.stdout.write(`  Stems: ${res.stems.length} files written to ${resolve(stemsDir)}\n`);
         }
       }
-      return 0;
+      return healthFailed ? 1 : 0;
     }
 
-    if (cmd === "play") {
-      const fileArg = positionals[1];
-      const isWatch = Boolean(flags["--watch"] || flags["-w"]);
+    if (command.id === "score.play") {
+      const fileArg = positionals[0];
+      const inlineCode = flags["--code"];
+      const isWatch = Boolean(flags["--watch"]);
       const isLoop = Boolean(flags["--loop"]);
-      const volume = numFlag(flags, "--volume", 1.0);
+      const volume = flags["--volume"] ?? 1.0;
       const keepWav = flags["--keep-wav"] ? resolve(flags["--keep-wav"]) : null;
-      if (isWatch && fileArg === "-") {
-        throw usageError("E_INVALID_FLAG", "--watch requires a file path, not stdin '-'.");
+      if (isWatch && (fileArg === "-" || inlineCode !== undefined || !fileArg)) {
+        throw usageError("E_INVALID_FLAG", "--watch requires a file path, not stdin '-' or -e/--code.");
       }
 
       runtime.detectAudioPlayer(volume);
 
       const renderOptsBase = {
         mode: flags["--mode"] || "strict",
-        cycles: numFlag(flags, "--cycles", 4),
-        tailSeconds: numFlag(flags, "--tail", 1.0),
+        cycles: flags["--cycles"] ?? 4,
+        tailSeconds: flags["--tail"] ?? 1.0,
         solo: flags["--solo"],
         mute: flags["--mute"],
-        bpm: numFlag(flags, "--bpm"),
-        beatsPerCycle: numFlag(flags, "--beats-per-cycle", 4),
-        voiceCapacity: numFlag(flags, "--voices", 24),
+        bpm: flags["--bpm"],
+        beatsPerCycle: flags["--beats-per-cycle"] ?? 4,
+        voiceCapacity: flags["--voices"] ?? 24,
       };
 
       const tempFiles = new Set();
@@ -692,7 +534,7 @@ async function main() {
       process.on("SIGTERM", () => cleanup(143));
 
       const renderOnce = async () => {
-        const { code } = await readSourceInput(fileArg);
+        const { code } = await readSourceInput(fileArg, inlineCode);
         const wavPath = keepWav || join(tmpdir(), `hobbes-play-${process.pid}-${++serial}.wav`);
         tempFiles.add(wavPath);
         const res = await runtime.render(code, { ...renderOptsBase, outPath: wavPath });
@@ -735,7 +577,7 @@ async function main() {
         await new Promise(() => {});
       } else {
         const { wavPath, res } = await renderOnce();
-        if (!quiet && !jsonMode) {
+        if (!quiet && !isStructured) {
           process.stderr.write(
             `Playing (${res.metrics.durationSec.toFixed(2)}s, rendered in ${res.renderTimeMs} ms)...\n`,
           );
@@ -746,37 +588,36 @@ async function main() {
         } while (isLoop && !stopping);
 
         if (!keepWav) await rm(wavPath, { force: true }).catch(() => {});
-        if (jsonMode) {
-          emitJson({ ok: true, played: true, player: activePlayback.player, ...res }, jsonFields);
+        if (isStructured) {
+          emitStructured({ ok: true, played: true, player: activePlayback.player, ...res }, { format, fields, command });
         }
       }
       return 0;
     }
 
-    if (cmd === "repl") {
-      const fileArg = positionals[1];
+    if (command.id === "repl") {
       let code = null;
-      if (fileArg) {
-        code = (await readSourceInput(fileArg)).code;
+      if (positionals[0] || flags["--code"] !== undefined) {
+        code = (await readSourceInput(positionals[0], flags["--code"])).code;
       }
-      const port = numFlag(flags, "--port", 5175);
+      const port = flags["--port"] ?? 5175;
       const host = flags["--host"] || "127.0.0.1";
       const baseUrl = flags["--base-url"] || `http://${host}:${port}/`;
 
       if (flags["--url-only"]) {
         const enc = runtime.encodeReplUrl(code, baseUrl);
-        if (jsonMode) {
-          emitJson({ ok: true, host, port, ...enc }, jsonFields);
+        if (isStructured) {
+          emitStructured({ ok: true, host, port, ...enc }, { format, fields, command });
         } else {
           process.stdout.write(enc.url + "\n");
         }
         return 0;
       }
 
-      const srv = await runtime.startReplServer({ host, port, code });
+      const srv = await runtime.startReplServer({ host, port, code, ui: flags["--ui"] || "phosphor" });
       if (flags["--open"]) runtime.openBrowserUrl(srv.url);
-      if (jsonMode) {
-        emitJson(
+      if (isStructured) {
+        emitStructured(
           {
             ok: true,
             url: srv.url,
@@ -785,7 +626,7 @@ async function main() {
             codeEncoding: srv.codeEncoding,
             codeBytes: srv.codeBytes,
           },
-          jsonFields,
+          { format, fields, command },
         );
       } else {
         process.stdout.write(`Hobbes REPL listening at ${srv.url}\nPress Ctrl+C to stop.\n`);
@@ -801,22 +642,51 @@ async function main() {
       return 0;
     }
 
-    if (cmd === "setup") {
-      if (flags["--clean"]) {
-        const res = await runtime.cleanCache();
-        if (jsonMode) emitJson(res, jsonFields);
-        else process.stdout.write(`Cache cleaned (${res.cacheDir})\n`);
+    if (command.id === "setup.clean") {
+      if (flags["--dry-run"]) {
+        const res = {
+          ok: true,
+          dryRun: true,
+          cacheDir: runtime.assetStore.cacheDir,
+          wouldDelete: existsSync(runtime.assetStore.cacheDir),
+        };
+        if (isStructured) emitStructured(res, { format, fields, command });
+        else process.stdout.write(`[dry-run] Would remove cache directory: ${res.cacheDir}\n`);
         return 0;
       }
-      if (flags["--samples"] || flags["--bank"]) {
-        const res = await runtime.fetchSamples({ bank: flags["--bank"] || null });
-        if (jsonMode) emitJson(res, jsonFields);
-        else process.stdout.write(`Downloaded ${res.downloaded.length} sample archive(s) to ${runtime.assetStore.cacheDir}\n`);
+      const res = await runtime.cleanCache();
+      if (isStructured) emitStructured(res, { format, fields, command });
+      else process.stdout.write(`Cache cleaned (${res.cacheDir})\n`);
+      return 0;
+    }
+
+    if (command.id === "setup.fetch") {
+      if (!flags["--samples"] && !flags["--bank"]) {
+        throw usageError("E_USAGE", "Specify either --samples (full RAM pack) or --bank <name>.");
+      }
+      if (flags["--dry-run"]) {
+        const status = await runtime.setupStatus();
+        const res = {
+          ok: true,
+          dryRun: true,
+          target: flags["--bank"] ? { bank: flags["--bank"] } : { pack: "krz-samples-v1" },
+          cacheDir: runtime.assetStore.cacheDir,
+          samples: status.samples,
+        };
+        if (isStructured) emitStructured(res, { format, fields, command });
+        else process.stdout.write(`[dry-run] Would fetch ${flags["--bank"] || "krz-samples-v1"} into ${res.cacheDir}\n`);
         return 0;
       }
+      const res = await runtime.fetchSamples({ bank: flags["--bank"] || null });
+      if (isStructured) emitStructured(res, { format, fields, command });
+      else process.stdout.write(`Downloaded ${res.downloaded.length} sample archive(s) to ${runtime.assetStore.cacheDir}\n`);
+      return 0;
+    }
+
+    if (command.id === "setup.status") {
       const res = await runtime.setupStatus({ verify: Boolean(flags["--verify"]) });
-      if (jsonMode) {
-        emitJson(res, jsonFields);
+      if (isStructured) {
+        emitStructured(res, { format, fields, command });
       } else {
         process.stdout.write(
           `Core bundle: ${res.bundleDir}\n` +
@@ -830,7 +700,7 @@ async function main() {
       return res.ok ? 0 : 3;
     }
 
-    throw usageError("E_USAGE", `Unknown command "${cmd}". Run "hobbes --help" for usage.`);
+    throw scoreError("E_INTERNAL", `Unhandled command "${command.id}".`);
   } finally {
     await runtime.dispose();
   }
@@ -840,23 +710,25 @@ main()
   .then((code) => process.exit(code ?? 0))
   .catch((err) => {
     const norm = normalizeError(err);
-    const wantsJson = process.argv.includes("--json") || process.argv.some((a) => a.startsWith("--json="));
-    if (wantsJson) {
+    const fmt = detectWantedFormat(process.argv.slice(2));
+    if (fmt === "json" || fmt === "jsonl") {
+      const payload = {
+        ok: false,
+        exitCode: norm.exitCode || 1,
+        error: norm.toJSON(),
+        ...(norm.details?.errors ? { errors: norm.details.errors } : {}),
+      };
       process.stdout.write(
-        JSON.stringify(
-          {
-            ok: false,
-            exitCode: norm.exitCode,
-            error: norm.toJSON(),
-            ...(norm.details?.errors ? { errors: norm.details.errors } : {}),
-          },
-          null,
-          2,
-        ) + "\n",
+        (fmt === "jsonl" ? JSON.stringify(payload) : JSON.stringify(payload, null, 2)) + "\n",
       );
     } else {
       process.stderr.write(`error [${norm.code}]: ${norm.message}\n`);
       if (norm.hint) process.stderr.write(`  hint: ${norm.hint}\n`);
+      if (norm.details?.candidates?.length) {
+        process.stderr.write(
+          `  candidates: ${norm.details.candidates.slice(0, 6).map((c) => `${c.id} (${c.name})`).join(", ")}\n`,
+        );
+      }
     }
     process.exit(norm.exitCode || 1);
   });

@@ -1,6 +1,6 @@
 ---
 name: k2000-hobbes
-description: Composes, edits, validates, and deterministically renders Kurzweil K2000 VAST synthesizer scores in Hobbes (the K2000-native Strudel 1.3 dialect) using the hobbes CLI, Node+WASM engine, or hobbes mcp server. Use when authoring or debugging K2000 VAST patches, algorithms (ALG 1-31), DSP blocks (F1-F4), LFO/ASR/FUN modulators, DigiTech global FX, multi-channel Hobbes scores, hybrid Strudel/Hydra sessions, or WAV/stem rendering.
+description: Composes, edits, validates, and deterministically renders Kurzweil K2000 VAST synthesizer scores in Hobbes (the K2000-native Strudel 1.3 dialect) using the zero-Rust hobbes CLI and Node+WASM engine. Use when authoring or debugging K2000 VAST patches, algorithms (ALG 1-31), DSP blocks (F1-F4), LFO/ASR/FUN modulators, DigiTech global FX, multi-channel Hobbes scores, hybrid Strudel/Hydra sessions, or WAV/stem rendering.
 ---
 
 # k2000-hobbes
@@ -9,7 +9,7 @@ Compose, validate, and render authentic Kurzweil K2000 VAST music in **Hobbes** 
 
 ## Core Mandate
 
-Never guess K2000 patch IDs, VAST algorithm slot spans, DSP function names, or DigiTech FX parameter bounds from pre-training. Always query the live catalog/schema (`hobbes patches`, `hobbes fx`, `hobbes schema`) or read the targeted reference files below, then verify every score with `hobbes validate` and `hobbes render`.
+Never guess K2000 patch IDs, VAST algorithm slot spans, DSP function names, or DigiTech FX parameter bounds from pre-training. Always query the live catalog/schema (`hobbes patches list`, `hobbes fx presets`, `hobbes schema get`, or `hobbes describe`) or read the targeted reference files below, then verify every score with `hobbes score validate` and `hobbes score render --fail-on-health`.
 
 ## 1. Mode Decision Table
 
@@ -34,7 +34,7 @@ note("c2 c2 eb2 g2").prog("10prg099.krz:0x90d9")
 ```
 
 ### Guardrail 2 — Use bank-qualified patch IDs, not ambiguous bare names
-Multiple K2000 banks share names like `"Sweeper"` (raises `E_AMBIGUOUS_PATCH`). Always discover exact IDs with `hobbes patches --search <q> --rom-only --json id,name,algorithm`.
+Multiple K2000 banks share names like `"Sweeper"` (raises `E_AMBIGUOUS_PATCH` with candidate IDs in `error.details.candidates`). Always discover exact IDs with `hobbes patches list --search <q> --rom-only --json --fields id,name,algorithm`.
 ```js
 // INCORRECT (ambiguous across 4 banks):
 note("c3 e3 g3").prog("Sweeper")
@@ -44,7 +44,7 @@ note("c3 e3 g3").prog("10prg099.krz:0x90c9")
 ```
 
 ### Guardrail 3 — Match DSP function span to the active `.alg(1..31)` slot
-Each ALG defines fixed slot spans (1-, 2-, or 3-block) for `F1..F4`. Check `hobbes schema --alg <n> --json` or [references/vast-algorithms.md](references/vast-algorithms.md) before placing blocks.
+Each ALG defines fixed slot spans (1-, 2-, or 3-block) for `F1..F4`. Check `hobbes schema get --alg <n> --json` or [references/vast-algorithms.md](references/vast-algorithms.md) before placing blocks.
 ```js
 // INCORRECT (ALG 2 F1 is 2-block; 4POLE LOPASS W/SEP requires a 3-block slot):
 note("c2 g2").prog("10prg099.krz:0x90d9").alg(2).f1("4POLE LOPASS W/SEP", { freq: 600 })
@@ -98,21 +98,22 @@ Execute these steps in order for every musical composition or sound-design edit:
 
 1. **Discover** authentic assets (zero guessing):
    ```bash
-   hobbes patches --search "pad" --rom-only --json id,name,algorithm,layers
-   hobbes fx --list --json id,name,configurationName
-   hobbes schema --alg 2 --json
+   hobbes patches list --search "pad" --rom-only --json --fields id,name,algorithm,layers
+   hobbes patches get "10prg099.krz:0x90c9" --json
+   hobbes fx presets --json --fields id,name,configurationName
+   hobbes schema get --alg 2 --json
    ```
 2. **Compose** the score using verified patch IDs, legal ALG/slot placements, and authentic K2000 controls.
-3. **Validate** statically (<100 ms, no WASM boot):
+3. **Validate** statically (<100 ms, no WASM boot; accepts a file, stdin `-`, or inline `-e '<code>'`):
    ```bash
-   hobbes validate score.js --mode strict --cycles 4 --json
+   hobbes score validate score.js --mode strict --cycles 4 --json
    ```
    Fix every error (`ok: true`, `errors: []`). Inspect `warnings`, `summary.channelCount` (<=16), and `summary.eventCount > 0`.
-4. **Render & Inspect Audio Health** (deterministic WASM render, 0-LSB identical to native `vast-host`):
+4. **Render & Inspect Audio Health** (deterministic WASM render, 0-LSB identical to native `vast-host`; zero disk writes unless `-o` or `--stems` is passed):
    ```bash
-   hobbes render score.js -o /tmp/preview.wav --cycles 4 --json metrics,health,warnings
+   hobbes score render score.js --cycles 4 --fail-on-health --json --fields metrics,health,warnings
    ```
-   *(Or `--metrics-only` when no WAV file is needed; add `--stems ./stems --bus-stems` to isolate channels/buses.)*
+   *(Add `-o /tmp/preview.wav` to write a WAV file, or `--stems ./stems --bus-stems` to isolate channels/buses.)*
    - **Pass checklist:**
      - `health.ok === true`
      - `health.silent === false` (RMS well above `-90 dBFS`, typically `-24` to `-10 dBFS`)
@@ -120,10 +121,10 @@ Execute these steps in order for every musical composition or sound-design edit:
      - `health.hasNan === false`
    - If silent, clipped, or unbalanced, adjust `.level()`, `.cutoff()`, `.alg()`, or `.prog()` and re-run steps 3–4.
 5. **Audition or Share** (optional when requested by the user):
-   - Local speakers: `hobbes play score.js` (or `--loop --watch`)
+   - Local speakers: `hobbes score play score.js` (or `--loop --watch`)
    - Shareable browser link: `hobbes repl score.js --url-only`
 
-*(Alternatively use `node skills/k2000-hobbes/scripts/hobbes-check.mjs` or `hobbes mcp` tools `hobbes_patches`, `hobbes_fx`, `hobbes_schema`, `hobbes_validate`, `hobbes_render`.)*
+*(Alternatively use `node skills/k2000-hobbes/scripts/hobbes-check.mjs` or inspect all CLI flags via `hobbes describe`.)*
 
 ## 5. Reference Map (Read On Demand)
 
