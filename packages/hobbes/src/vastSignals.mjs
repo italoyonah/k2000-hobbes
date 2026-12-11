@@ -10,7 +10,7 @@ const LITERAL_FIRST_CALLS = new Set(
   "prog bus f1 f2 f3 f4 ampenv env2 env3 keymap playMode intonation enable xfade fxv k2mode".split(" "),
 );
 const LITERAL_OPTION_KEYS = new Set(
-  "mode preset effectId config intonation tonic shape rateCtrl trigger color target control pair keymap_id velocityMap pressureMap src1 src2 dptCtl".split(" "),
+  "mode preset effectId config intonation tonic shape rateCtrl trigger color target control pair keymap_id velocityMap pressureMap src1 src2".split(" "),
 );
 
 function segmentSignalExpr(node) {
@@ -79,8 +79,19 @@ export const hobbesLiteralPlugin = {
           disableMiniInSubtree(node.arguments[0], context.miniDisableRanges);
         }
         if (name === "fun") {
-          for (let i = 1; i < Math.min(4, node.arguments.length); i++) {
-            disableMiniInSubtree(node.arguments[i], context.miniDisableRanges);
+          if (node.arguments[1]?.type === "ObjectExpression") {
+            for (const prop of node.arguments[1].properties) {
+              if (prop.type === "Property" && !prop.computed) {
+                const key = prop.key.name ?? prop.key.value;
+                if (key === "op" || key === "a" || key === "b") {
+                  disableMiniInSubtree(prop.value, context.miniDisableRanges);
+                }
+              }
+            }
+          } else {
+            for (let i = 1; i < Math.min(4, node.arguments.length); i++) {
+              disableMiniInSubtree(node.arguments[i], context.miniDisableRanges);
+            }
           }
         }
       } else if (node.type === "Property" && !node.computed) {

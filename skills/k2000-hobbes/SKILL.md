@@ -15,14 +15,14 @@ Never guess K2000 patch IDs, VAST algorithm slot spans, DSP function names, or D
 
 | Goal | Mode | How to Activate |
 | :--- | :--- | :--- |
-| Authentic K2000 VAST score & offline WAV/stem rendering (default for CLI) | **`strict`** | Default in `hobbes validate/render/play`, or `k2mode("strict")` |
+| Authentic K2000 VAST score & offline WAV/stem rendering (default for CLI) | **`strict`** | Default in `hobbes score validate/render/play`, or `k2mode("strict")` |
 | Mix K2000 VAST tracks with browser Strudel/Superdough or live Hydra `H()` visuals | **`hybrid`** | `k2mode("hybrid")` or `--mode hybrid` *(Superdough lanes are skipped in offline WASM)* |
 | Port an existing vanilla Strudel script (`.lpf()`, `.lpq()`, `.room()`) onto K2000 | **`compat`** | `k2mode("compat")`, `--mode compat`, or per-lane `.k2compat()` |
 
 ## 2. Pre-Training Guardrails (Incorrect vs. Correct)
 
 ### Guardrail 1 — Never use WebAudio-only Strudel DSP controls on `strict` K2000 lanes
-`lpf`, `lpq`, `hpf`, `bpf`, `room`, `delay`, `crush`, `distort`, `vowel`, `fm`, `orbit`, `bank`, `phaser` fail loudly (`E_WEBAUDIO_ONLY`) in `strict` mode.
+`lpf`, `lp`, `hpf`, `hp`, `bpf`, `bp`, `lpq`, `resonance`, `room`, `delay`, `delaytime`, `delayfeedback`, `crush`, `coarse`, `distort`, `vowel`, `fm`, `fmh`, `orbit`, `bank`, `phaser`, `phaserdepth` fail loudly (`E_WEBAUDIO_ONLY`) in `strict` mode.
 ```js
 // INCORRECT (fails in strict mode):
 note("c2 c2 eb2 g2").prog("10prg099.krz:0x90d9").lpf(800).lpq(6).room(0.4)
@@ -53,21 +53,22 @@ note("c2 g2").prog("10prg099.krz:0x90d9").alg(2).f1("4POLE LOPASS W/SEP", { freq
 note("c2 g2").prog("10prg099.krz:0x90d9").alg(1).f1("4POLE LOPASS W/SEP", { freq: 600, res: 16 })
 ```
 
-### Guardrail 4 — Use `.k2layer(idx, fn)` for K2000 layers, `.layer(fns)` for Strudel transforms
+### Guardrail 4 — Use 0-based `.k2layer(idx, fn)` for K2000 layers, `.layer(fns)` for Strudel transforms
 ```js
-// K2000 VAST layer 1..32 edit:
+// K2000 VAST layer 0..31 edit (0-based — first layer is 0):
 note("c3 eb3 g3").prog("10prg099.krz:0x90c9")
-  .k2layer(1, l => l.cutoff(1200).res(12))
-  .k2layer(2, l => l.cutoff(2400))
+  .k2layer(0, l => l.cutoff(1200).res(12))
+  .k2layer(1, l => l.cutoff(2400))
 
 // Upstream Strudel polyphonic pattern transform:
 note("c3 eb3 g3").prog("10prg099.krz:0x90c9")
   .layer(x => x, x => x.add(note(12)).fast(2))
 ```
 
-### Guardrail 5 — Respect K2000 hardware tempo, modulator, and CC limits
+### Guardrail 5 — Respect K2000 hardware tempo, bus, modulator, and CC limits
 - **Tempo:** Use `setcpm(124/4)` (Strudel cycles/min) or `setcps(124/60/4)` — `setbpm()` does not exist.
-- **Even-only `global: true`:** Only `LFO2`, `ASR2`, `FUN2`, and `FUN4` allow `global: true` (odd modulators are per-voice only).
+- **Bus routing & single DigiTech FX:** Bus `A` (`.bus("A")`) feeds the single shared DigiTech FX processor; buses `B`/`C`/`D` bypass FX completely and sum dry into the stereo Mix (unless detached via `k2bus({ b: "separate" })`).
+- **Even-only `global: true` & `.fun()` forms:** Only `LFO2`, `ASR2`, `FUN2`, and `FUN4` allow `global: true` (auto-enables `common.globals`; odd modulators are per-voice only). `.fun()` accepts either `.fun(1..4, op, a, b, { global }?)` or `.fun(1..4, { op, a, b, global })`.
 - **LFO rate words:** `minRate` / `maxRate` take K2000 hardware integer words `0..255` (e.g. `maxRate: 40`).
 - **Reserved CCs:** `CC1` = `.mwheel()`, `CC6` = `.data()`, `CC16-31` = auto macros (max 16/ch), `CC24` = `.alt()`, `CC31` = patterned `.alg()`. Never manually bind `.cc(24, ...)` alongside `.alt()` or `.cc(31, ...)` alongside patterned `.alg()`.
 

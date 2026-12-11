@@ -96,7 +96,7 @@ export function dsp(schema, alg, slot, name) {
   const matches = schema.dspFunctions.filter(
     (row) => normalize(row.name) === normalize(name) || row.id === name,
   );
-  check(matches.length, 'Unknown Hobbes function "' + name + '". Run hobbes schema --section functions or see docs/vast-reference.md.');
+  check(matches.length, 'Unknown Hobbes function "' + name + '". Run hobbes schema get --section functions or see docs/vast-reference.md.');
   const legal = (s) => matches.some(f => s.allowedFunctions.includes(f.id));
   const fn = matches.find(f => position?.allowedFunctions.includes(f.id));
   if (fn) return fn;

@@ -3,8 +3,11 @@
 
 ## Hardware Rules & Reserved CCs
 
-- **Even-only `global: true`:** Only `LFO2`, `ASR2`, `FUN2`, and `FUN4` can set `{ global: true }` (per-program shared modulator). Odd modulators (`LFO1`, `ASR1`, `FUN1`, `FUN3`) are strictly per-voice.
-- **LFO rates:** `minRate` and `maxRate` accept K2000 hardware integer words `0..255`.
+- **Even-only `global: true`:** Only `LFO2`, `ASR2`, `FUN2`, and `FUN4` can set `{ global: true }` (per-program shared modulator). Setting `global: true` automatically enables program `common.globals` unless `.common({ globals: false })` is explicitly set. Odd modulators (`LFO1`, `ASR1`, `FUN1`, `FUN3`) are strictly per-voice.
+- **LFO:** `.lfo(1|2, { minRate, maxRate, rateCtrl, shape, phase, global })` — `minRate`/`maxRate` accept K2000 hardware rate words `0..255` (or `{ minRate, maxRate }` Hz/words).
+- **ASR:** `.asr(1|2, { trigger, mode, delay, attack, release, global })` — `mode`: `"Norm" | "Hold" | "Repeat"`.
+- **FUN:** Accepts either positional `.fun(1..4, op, a, b, { global }?)` or object `.fun(1..4, { op, a, b, global })` (e.g. `.fun(1, "a+b", "LFO1", "ENV2")` or `.fun(2, { op: "a*b", a: "LFO2", b: "MWheel", global: true })`).
+- **Program common settings:** `.common({ monophonic, legato, portamento, globals, ... })`.
 - **Reserved MIDI CCs:**
   - `CC 1`: `.mwheel(v)` (ModWheel)
   - `CC 6`: `.data(v)` (Data Entry)
@@ -14,19 +17,19 @@
 
 ## Envelopes (7-Segment K2000 VAST)
 
-- `.ampenv(spec)` / `.env2(spec)` / `.env3(spec)` — Full 7-segment K2000 envelopes (`attack1..3`, `decay`, `release1..3`, `loop`, `loopCount`).
-- `.naturalEnv(true | false)` — Switch AMPENV between Sample Natural Envelope and User Envelope.
+- `.ampenv(spec)` / `.env2(spec)` / `.env3(spec)` — Full 7-segment K2000 envelopes. Pass either a pipe-separated string `"0.01:1 | 0.2:0.8 | 0:0.8 | 0.4:0.5 | 0.3:0 | 0:0 | 0:0"` (`timeSec:level` for `A1..A3, D, R1..R3`; missing trailing segments default to `0:0`) or an object `{ segments: [[timeSec, level], ...], bipolar?, loopType?, numLoops? }`.
+- `.naturalEnv(true | false | { attack?, decay?, release? })` — Switch AMPENV between Sample Natural Envelope (`true` or rate-adjustment object `{ attack, decay, release }`) and User Envelope (`false`).
 - Quick ADSR shorthands: `.attack(s)`, `.decay(s)`, `.sustain(0..1)`, `.release(s)`.
 - **Envelope loop types (7):** `0`, `1`, `2`, `3`, `5`, `6`, `7`.
 - **Sample playback modes (4):** `normal`, `reverse`, `bidirect`, `noise`.
 
 ## LFO Shapes (27)
 
-`[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`
+`None`, `Sine`, `+Sine`, `Square`, `+Square`, `Triangle`, `+Triangle`, `Rise Saw`, `+Rise Saw`, `Fall Saw`, `+Fall Saw`, `3 Step`, `+3 Step`, `4 Step`, `+4 Step`, `5 Step`, `+5 Step`, `6 Step`, `+6 Step`, `7 Step`, `+7 Step`, `8 Step`, `+8 Step`, `10 Step`, `+10 Step`, `12 Step`, `+12 Step`
 
 ## FUN Operations (52)
 
-`[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`
+`None`, `a+b`, `a-b`, `(a+b)/2`, `a/2+b`, `a/4+b/2`, `(a+2b)/3`, `a*b`, `-a*b`, `a*10^b`, `|a+b|`, `|a-b|`, `min(a,b)`, `max(a,b)`, `Quantize B to A`, `lowpass(f=a,b)`, `hipass(f=a,b)`, `b/(1-a)`, `a(b-y)`, `(a+b)^2`, `sin(a+b)`, `cos(a+b)`, `tri(a+b)`, `warp1(a,b)`, `warp2(a,b)`, `warp3(a,b)`, `warp4(a,b)`, `warp8(a,b)`, `a AND b`, `a OR b`, `b>a`, `ramp(f=a+b)`, `ramp(f=a-b)`, `ramp(f=(a+b)/2)`, `ramp(f=a*b)`, `ramp(f=-a*b)`, `ramp(f=a*10^b)`, `ramp(f=(a+b)/4)`, `a(y+b)`, `ay+b`, `(a+1)y+b`, `y+a(y+b)`, `a|y|+b`, `Sample B on A`, `Sample B on ~A`, `Track B while A`, `diode(a-b)`, `diode(a-b+.5)`, `diode(a-b-.5)`, `diode(a-b+.25)`, `diode(a-b-.25)`, `Track B while ~A`
 
 ## Key Internal Control Sources (subset of 256 total)
 
@@ -34,6 +37,6 @@
 
 ## Writable Real-Time Control Sources (69)
 
-`ModWheel` (1), `Breath` (2), `Midi03` (3), `Foot` (4), `PortTim` (5), `Data` (6), `Volume` (7), `Balance` (8), `Midi09` (9), `Pan` (10), `Express` (11), `Midi12` (12), `Midi13` (13), `Midi14` (14), `Midi15` (15), `Ctl A` (16), `Ctl B` (17), `Ctl C` (18), `Ctl D` (19), `Midi20` (20), `Midi21` (21), `Midi22` (22), `Midi23` (23), `Midi24` (24), `Midi25` (25), `Midi26` (26), `Midi27` (27), `Midi28` (28), `Midi29` (29), `Midi30` (30), `Midi31` (31), `MPress` (33), `BMPres` (34), `PWHeel` (35), `Bi-Mwl` (36), `Sustain` (64), `PortSw` (65), `SostPd` (66), `SoftPd` (67), `LegatoSW` (68), `FrezPd` (69), `Midi70` (70), `Midi71` (71), `Midi72` (72), `Midi73` (73), `Midi74` (74), `Midi75` (75), `Midi76` (76), `Midi77` (77), `Midi78` (78), `Midi79` (79), `Ctl E` (80), `Ctl F` (81), `Ctl G` (82), `Ctl H` (83), `Midi84` (84), `Midi85` (85), `Midi86` (86), `Midi87` (87), `Midi88` (88), `Midi89` (89), `Midi90` (90), `FX Depth` (91), `Midi92` (92)
+`ModWheel` (1), `Breath` (2), `Midi03` (3), `Foot` (4), `PortTim` (5), `Data` (6), `Volume` (7), `Balance` (8), `Midi09` (9), `Pan` (10), `Express` (11), `Midi12` (12), `Midi13` (13), `Midi14` (14), `Midi15` (15), `Ctl A` (16), `Ctl B` (17), `Ctl C` (18), `Ctl D` (19), `Midi20` (20), `Midi21` (21), `Midi22` (22), `Midi23` (23), `Midi24` (24), `Midi25` (25), `Midi26` (26), `Midi27` (27), `Midi28` (28), `Midi29` (29), `Midi30` (30), `Midi31` (31), `MPress` (33), `BMPres` (34), `PWHeel` (35), `Bi-Mwl` (36), `Sustain` (64), `PortSw` (65), `SostPd` (66), `SoftPd` (67), `LegatoSW` (68), `FrezPd` (69), `Midi70` (70), `Midi71` (71), `Midi72` (72), `Midi73` (73), `Midi74` (74), `Midi75` (75), `Midi76` (76), `Midi77` (77), `Midi78` (78), `Midi79` (79), `Ctl E` (80), `Ctl F` (81), `Ctl G` (82), `Ctl H` (83), `Midi84` (84), `Midi85` (85), `Midi86` (86), `Midi87` (87), `Midi88` (88), `Midi89` (89), `Midi90` (90), `FX Depth` (91), `Midi92` (92), `Midi93` (93), `Midi94` (94), `Midi95` (95), `PPress` (102), `BPPress` (103)
 
-Query the full 256-entry control source list anytime via `hobbes schema --section sources --json`.
+Query the full 256-entry control source list anytime via `hobbes schema get --section sources --json`.

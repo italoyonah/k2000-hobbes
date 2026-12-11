@@ -277,7 +277,7 @@ export class WasmEngineHost {
     await this._prepareSessionForPlan(plan, { voiceCapacity, downloadedSamples });
 
     const effectivePlan = forceDryFx
-      ? { ...plan, effect: { ...(plan.effect || {}), bypass: true } }
+      ? { ...plan, effect: { ...(plan.effect || {}), bypassed: true } }
       : plan;
     const planJson = JSON.stringify(effectivePlan);
     const captureBus = busStemPaths ? 1 : 0;

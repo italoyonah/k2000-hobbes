@@ -34,7 +34,7 @@ parentPort.on("message", async (msg) => {
         cycles: res.cycles,
         startCycle: res.startCycle,
         beatsPerCycle: res.beatsPerCycle,
-        durationSec: res.durationSec,
+        durationSec: res.summary?.durationSec ?? res.durationSec ?? 0,
         channelMap: res.channelMap,
         ccBindings: res.ccBindings,
         compatMappings: res.compatMappings,
@@ -46,12 +46,13 @@ parentPort.on("message", async (msg) => {
       };
       parentPort.postMessage({ id, ok: true, result: safe });
     } else if (op === "bakeSong") {
-      const res = compileToSongTracks(code, {
+      const compiled = await compileHobbes(code, {
         catalog: schema.catalog,
         vastSchema: schema.vastSchema,
         effectSchema: schema.effectSchema,
         ...opts,
       });
+      const res = compileToSongTracks(compiled, { title: opts?.title });
       parentPort.postMessage({ id, ok: true, result: res });
     } else {
       parentPort.postMessage({ id, ok: false, error: `Unknown worker op: ${op}` });

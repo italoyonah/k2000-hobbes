@@ -12,7 +12,7 @@ export function compileToSongTracks(compiled, { title = 'Strudel Song' } = {}) {
   const plan = compiled.vastPlan;
   const tick = (frame) => Math.round((frame * 384 * compiled.bpm) / (44100 * 60));
   const tracks = plan.channels.map((part, index) => {
-    check(part.gainDB <= 0, 'Song track gain (K2000 CC7) supports −48 to 0 dB; pull louder parts down or boost inside VAST with .f4({ adjust: 6 })');
+    check(part.gainDB <= 0, 'Song track gain (K2000 CC7) supports −48 to 0 dB; pull louder parts down or boost inside VAST with .f4("AMP", { gain: 6 })');
     const pair = ['A', 'B', 'C', 'D'].indexOf(plan.audio.channelOutputPairs[part.channel]);
     return {
       index,

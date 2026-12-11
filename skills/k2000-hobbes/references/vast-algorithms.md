@@ -6,11 +6,11 @@ Always inspect slot spans before placing DSP blocks — placing a 2-block or 3-b
 
 ## Common Synthesis Picks
 
-- **ALG 1** (`F1: 3-block`): `4POLE LOPASS W/SEP`, `4POLE HIPASS W/SEP`, `TWIN PEAKS BANDPASS`, `DOUBLE NOTCH W/SEP` -> enables `.cutoff()`, `.res()`, `.sep()`.
-- **ALG 2** (`F1: 2-block`, `F3: PANNER`, `F4: AMP`): `2POLE LOWPASS`, `2POLE ALLPASS`, `SW+SHP`, `SAW+`, `PARA MID` -> stereo workhorse with `.cutoff()` & `.res()`.
-- **ALG 8** (`F1: 1-block`, `F2: 1-block`, `F3: 1-block`, `F4: AMP`): Classic 3-stage serial chain (`SHAPER`, `WRAP`, `PWM`, `DIST`, `LOPASS`, `HIPASS`) -> enables `.shape()`, `.wrap()`, `.pwm()`.
-- **ALG 10** (`F1: 1-block`, `F2: 2-block`, `F4: AMP`): Pre-shaper/oscillator into 2-block resonant filter.
-- **ALG 27** (`F1/F2` hard-sync topology): `SYNC MASTER` + `SYNC SLAVE` hard-sync leads.
+- **ALG 1** (`F1: 3-block`, `F4: AMP`): `4POLE LOPASS W/SEP`, `4POLE HIPASS W/SEP`, `TWIN PEAKS BANDPASS`, `DOUBLE NOTCH W/SEP` -> enables `.cutoff()`, `.res()`, `.sep()`.
+- **ALG 2** (`F1: 2-block`, `F3: 1-block PANNER`, `F4: AMP`): `2POLE LOWPASS`, `BANDPASS FILT`, `NOTCH FILTER`, `2POLE ALLPASS`, `PARA MID` -> stereo workhorse with `.cutoff()` & `.res()`.
+- **ALG 8** (`F1: 1-block`, `F2: 1-block`, `F3: 1-block`, `F4: AMP`): Classic 3-stage serial chain (`SHAPER`, `WRAP`, `PWM`, `DIST`, `LOPASS`, `HIPASS`, `SW+SHP`, `SAW+`) -> enables `.shape()`, `.wrap()`, `.pwm()`.
+- **ALG 16** (`F1: 1-block`, `F2: 2-block`, `F4: AMP`): Pre-shaper/oscillator in `F1` into 2-block resonant filter (`2POLE LOWPASS`, `BANDPASS FILT`) in `F2`.
+- **ALG 27** (`F1: SYNC M`, `F2: SYNC S`, `F3: 1-block`, `F4: AMP`): Hard-sync oscillator topology (`SYNC M` + `SYNC S`).
 
 ## Complete Algorithm Table (ALG 1–31)
 

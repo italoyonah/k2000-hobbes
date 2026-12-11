@@ -10,6 +10,8 @@ import {
   queryStrudelWindow,
 } from "../src/index.mjs";
 import { compileStrict } from "../src/strict.mjs";
+import { HOBBES_METHOD_DOCS } from "../src/autocomplete.mjs";
+import { methods as HOBBES_METHODS } from "../src/k2000Controls.mjs";
 
 const snapshot = JSON.parse(
   readFileSync(new URL("./fixtures/k2000-schema.json", import.meta.url), "utf8"),
@@ -205,4 +207,98 @@ test("queryStrudelWindow and compileToSongTracks remain backwards compatible", (
   const song = compileToSongTracks(res, { title: "Hobbes Test" });
   assert.equal(song.tracks.length, 1);
   assert.equal(song.tracks[0].events.length, 3);
+});
+
+test("audit regressions: .fun() positional & object forms, .naturalEnv() bool/obj, .keymap(), layer_controls, WEBAUDIO_ONLY_KEYS, channelMap, autocomplete", async () => {
+  // 1. .fun() positional + object forms with mini-notation protection for "a+b"
+  const funTranspiled = hobbesTranspiler(
+    `note("c3").prog("Poly6 Saw Bass 1").fun(1, { op: "a+b", a: "LFO1", b: "ENV2" }).fun(2, "a*b", "LFO2", "ModWheel", { global: true })`,
+  );
+  assert.doesNotMatch(funTranspiled.output, /m\(['"]a\+b['"]\)/);
+  assert.doesNotMatch(funTranspiled.output, /m\(['"]LFO1['"]\)/);
+  const funRes = await compileStrict(
+    `note("c3").prog("Poly6 Saw Bass 1").fun(1, { op: "a+b", a: "LFO1", b: "ENV2" }).fun(2, "a*b", "LFO2", "ModWheel", { global: true })`,
+    { ...baseOpts, cycles: 1 },
+  );
+  assert.equal(funRes.ok, true, funRes.errors.map((e) => e.message).join("; "));
+  const funEdits = funRes.vastPlan.channels[0].programEdits.filter((e) => e.section === "fun");
+  assert.equal(funEdits.length, 2);
+  assert.equal(funEdits[0].index, 0);
+  assert.equal(funEdits[0].operation, "a+b");
+  assert.equal(funEdits[0].arg_a, "LFO1");
+  assert.equal(funEdits[0].arg_b, "ENV2");
+  assert.equal(funEdits[1].index, 1);
+  assert.equal(funEdits[1].global, true);
+
+  // 2. .naturalEnv(true), .naturalEnv(false), and .naturalEnv({ attack, decay, release })
+  for (const [expr, expectedMode] of [
+    ['.naturalEnv(true)', "Natural"],
+    ['.naturalEnv(false)', "User"],
+    ['.naturalEnv({ attack: { adjust: 2 }, release: { adjust: 0.5 } })', "Natural"],
+  ]) {
+    const r = await compileStrict(`note("c3").prog("Poly6 Saw Bass 1")${expr}`, { ...baseOpts, cycles: 1 });
+    assert.equal(r.ok, true, `${expr}: ${r.errors.map((e) => e.message).join("; ")}`);
+    const envEdit = r.vastPlan.channels[0].programEdits.find((e) => e.section === "envelopeControl");
+    assert.ok(envEdit, `${expr}: missing envelopeControl edit`);
+    assert.equal(envEdit.mode, expectedMode);
+  }
+
+  // 3. .keymap() resolves by ID or unique name and emits W_KEYMAP_SWAP_UNSUPPORTED warning
+  const kmCounts = new Map();
+  for (const k of snapshot.vastSchema.keymaps) {
+    const key = k.name.toLowerCase();
+    kmCounts.set(key, (kmCounts.get(key) ?? 0) + 1);
+  }
+  const km = snapshot.vastSchema.keymaps.find((k) => kmCounts.get(k.name.toLowerCase()) === 1);
+  for (const arg of [km.id, km.name]) {
+    const r = await compileStrict(`note("c3").prog("Poly6 Saw Bass 1").keymap(${JSON.stringify(arg)})`, {
+      ...baseOpts,
+      cycles: 1,
+    });
+    assert.equal(r.ok, true, r.errors.map((e) => e.message).join("; "));
+    const kmEdit = r.vastPlan.channels[0].programEdits.find((e) => e.section === "keymap");
+    assert.equal(kmEdit.keymap_id, km.id);
+    assert.ok(r.warnings.some((w) => w.code === "W_KEYMAP_SWAP_UNSUPPORTED"));
+  }
+
+  // 4. Patterned .alg("1 2") and LayerBuilder .enable()/.xfade() emit layer_controls
+  const algRes = await compileStrict(`note("c3 e3").prog("Poly6 Saw Bass 1").alg("1 2")`, {
+    ...baseOpts,
+    cycles: 1,
+  });
+  assert.equal(algRes.ok, true, algRes.errors.map((e) => e.message).join("; "));
+  const lcEdits = algRes.vastPlan.channels[0].programEdits.filter((e) => e.section === "layer");
+  assert.ok(lcEdits.some((e) => e.layer_controls && !e.controls), "expected layer_controls key");
+
+  const enRes = await compileStrict(
+    `note("c3").prog("Poly6 Saw Bass 1").k2layer(0, l => l.enable("ModWheel", 0, 127).xfade("Data"))`,
+    { ...baseOpts, cycles: 1 },
+  );
+  assert.equal(enRes.ok, true, enRes.errors.map((e) => e.message).join("; "));
+  const enEdits = enRes.vastPlan.channels[0].programEdits.filter((e) => e.section === "layer");
+  assert.equal(enEdits.length, 2);
+  assert.ok(enEdits.every((e) => e.layer_controls && !e.controls));
+
+  // 5. Additional WEBAUDIO_ONLY_KEYS rejected in strict mode
+  for (const ctrl of [".delaytime(0.25)", ".delayfeedback(0.5)", ".coarse(4)", ".fmh(2)"]) {
+    const bad = await compileStrict(`note("c3").prog("Poly6 Saw Bass 1")${ctrl}`, { ...baseOpts, cycles: 1 });
+    assert.equal(bad.ok, false, `expected ${ctrl} to fail in strict mode`);
+    assert.match(bad.errors[0].message, /WebAudio DSP control/);
+  }
+
+  // 6. channelMap includes bus, pan, gainDB
+  const mixRes = await compileStrict(
+    `$lead: note("c3").prog("Poly6 Saw Bass 1").bus("B").pan(-0.5).level(-7)`,
+    { ...baseOpts, cycles: 1 },
+  );
+  assert.equal(mixRes.ok, true);
+  assert.equal(mixRes.channelMap[0].bus, "B");
+  assert.equal(mixRes.channelMap[0].pan, -0.5);
+  assert.equal(mixRes.channelMap[0].gainDB, -7);
+
+  // 7. autocomplete HOBBES_METHOD_DOCS covers every registered Hobbes method
+  const docLabels = new Set(HOBBES_METHOD_DOCS.map((d) => d.label));
+  for (const m of HOBBES_METHODS) {
+    assert.ok(docLabels.has(m), `HOBBES_METHOD_DOCS missing entry for .${m}()`);
+  }
 });

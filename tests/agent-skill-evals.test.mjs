@@ -47,6 +47,20 @@ test("Agent skill, AGENTS.md, CLAUDE.md, plugin metadata, and docs:check meet al
   assert.ok(Buffer.byteLength(agents, "utf8") <= 8192, "AGENTS.md exceeds 8 KB");
   assert.ok(agents.includes("<!-- BEGIN:HOBBES_COMPRESSED_INDEX -->"));
   assert.ok(agents.includes("<!-- END:HOBBES_COMPRESSED_INDEX -->"));
+  assert.doesNotMatch(agents, /\|hobbes-methods:\{\}/, "AGENTS.md hobbes-methods index must not be empty");
+  for (const docRel of [
+    "AGENTS.md",
+    "docs/hobbes-language.md",
+    "docs/vast-reference.md",
+    "skills/k2000-hobbes/SKILL.md",
+    "skills/k2000-hobbes/references/modulators-and-envelopes.md",
+    "skills/k2000-hobbes/references/digitech-fx-and-master.md",
+    "skills/k2000-hobbes/references/dsp-functions-and-shorthands.md",
+    "skills/k2000-hobbes/references/vast-algorithms.md",
+  ]) {
+    const content = await readFile(join(REPO, docRel), "utf8");
+    assert.ok(!content.includes("[object Object]"), `${docRel} contains [object Object]`);
+  }
   const claudeMd = (await readFile(join(REPO, "CLAUDE.md"), "utf8")).trim();
   assert.equal(claudeMd, "@AGENTS.md");
 

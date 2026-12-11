@@ -1116,6 +1116,10 @@ impl ProgramDocument {
         if global && idx != 1 && idx != 3 {
             return Err(format!("Unavailable global {section} index"));
         }
+        if global {
+            self.common.globals = true;
+            self.common.raw = None;
+        }
         let name = format!("{section}{}", idx + 1);
         match section {
             "lfo" => {
@@ -1317,29 +1321,28 @@ pub fn vast_schema_json() -> Value {
     .collect();
 
     let fun_ops: Vec<Value> = [
-        (0, "a+b"), (1, "a-b"), (2, "a*b"), (3, "a/2+b"), (4, "(a+b)/2"),
-        (5, "a/2-b"), (6, "(a-b)/2"), (7, "a/2+b/2"), (8, "a+b/2"), (9, "a-b/2"),
-        (10, "a/2-b/2"), (11, "a*b+a"), (12, "a*(b+1)"), (13, "a*b+b"), (14, "(a+1)*b"),
-        (15, "|a+b|"), (16, "|a-b|"), (17, "min(a,b)"), (18, "max(a,b)"), (19, "quantize b"),
-        (20, "a+b (wrap)"), (21, "a-b (wrap)"), (22, "a*(b+y)"), (23, "lowpass"),
-        (24, "sample B on A"), (25, "a*y+b"), (26, "a*y+b (wrap)"), (27, "a*(b-y)"),
-        (28, "a+y"), (29, "a+b (sat)"), (30, "a-b (sat)"), (31, "ramp"),
-        (32, "diode(a+b)"), (33, "diode(a-b)"), (34, "a/2+b (sat)"), (35, "a/2-b (sat)"),
-        (36, "sin(a+b)"), (37, "cos(a+b)"), (38, "tri(a+b)"), (39, "warp1(a,b)"),
-        (40, "warp2(a,b)"), (41, "a AND b"), (42, "a OR b"), (43, "b>a"),
-        (44, "track B while A"), (45, "warp3(a,b)"), (46, "warp4(a,b)"),
-        (47, "a*y+b (sat)"), (48, "y+a*b"), (49, "y-a*b"), (50, "a*(y+b)"),
-        (51, "warp5(a,b)"), (52, "warp6(a,b)"), (53, "warp7(a,b)"),
-        (54, "warp8(a,b)"), (55, "a*y+b (w2)"), (56, "(a+1)y+b"), (57, "y+a(y+b)"),
-        (58, "a|y|+b"), (59, "sample B on !A"), (60, "max(a,y)"), (61, "min(a,y)"),
-        (62, "a*(1-y)+b*y"), (63, "None"),
+        (0, "None"), (1, "a+b"), (2, "a-b"), (3, "(a+b)/2"), (4, "a/2+b"),
+        (5, "a/4+b/2"), (6, "(a+2b)/3"), (9, "a*b"), (10, "-a*b"), (13, "a*10^b"),
+        (16, "|a+b|"), (17, "|a-b|"), (18, "min(a,b)"), (19, "max(a,b)"),
+        (20, "Quantize B to A"), (22, "lowpass(f=a,b)"), (23, "hipass(f=a,b)"),
+        (25, "b/(1-a)"), (27, "a(b-y)"), (29, "(a+b)^2"), (31, "sin(a+b)"),
+        (32, "cos(a+b)"), (33, "tri(a+b)"), (35, "warp1(a,b)"), (36, "warp2(a,b)"),
+        (37, "warp3(a,b)"), (38, "warp4(a,b)"), (39, "warp8(a,b)"),
+        (41, "a AND b"), (42, "a OR b"), (43, "b>a"),
+        (47, "ramp(f=a+b)"), (48, "ramp(f=a-b)"), (49, "ramp(f=(a+b)/2)"),
+        (50, "ramp(f=a*b)"), (51, "ramp(f=-a*b)"), (52, "ramp(f=a*10^b)"),
+        (53, "ramp(f=(a+b)/4)"), (54, "a(y+b)"), (55, "ay+b"),
+        (56, "(a+1)y+b"), (57, "y+a(y+b)"), (58, "a|y|+b"),
+        (61, "Sample B on A"), (62, "Sample B on ~A"), (63, "Track B while A"),
+        (64, "diode(a-b)"), (65, "diode(a-b+.5)"), (66, "diode(a-b-.5)"),
+        (67, "diode(a-b+.25)"), (68, "diode(a-b-.25)"), (69, "Track B while ~A"),
     ]
     .iter()
     .map(|(raw, name)| serde_json::json!({ "raw": raw, "name": name }))
     .collect();
 
     let mut control_sources: Vec<Value> = Vec::new();
-    for idx in 0..=127usize {
+    for idx in 0..=255usize {
         let name = control_source_name(idx);
         let writable = (1..=31).contains(&idx)
             || (33..=36).contains(&idx)
@@ -1363,4 +1366,89 @@ pub fn vast_schema_json() -> Value {
         "envLoopTypes": LOOP_TYPES,
         "playbackModes": PLAYBACK_MODES,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vast_schema_json_fun_ops_round_trip_and_256_control_sources() {
+        let schema = vast_schema_json();
+        let fun_ops = schema["funOperations"].as_array().expect("funOperations array");
+        assert_eq!(fun_ops.len(), 52);
+        for op in fun_ops {
+            let name = op["name"].as_str().expect("op name");
+            let raw = op["raw"].as_i64().expect("op raw") as i32;
+            assert_eq!(
+                fun_op_name_to_byte(name),
+                Some(raw),
+                "FUN op {name} did not round-trip to {raw}"
+            );
+        }
+        let sources = schema["controlSources"].as_array().expect("controlSources array");
+        assert_eq!(sources.len(), 256);
+        assert_eq!(sources[0]["name"], "Off");
+        assert_eq!(sources[127]["name"], "On");
+        assert_eq!(sources[128]["name"], "-On");
+    }
+
+    #[test]
+    fn editing_global_modulator_auto_enables_common_globals_unless_overridden() {
+        let pf = PatchFile {
+            name: "Test".to_string(),
+            ..Default::default()
+        };
+        let mut doc = ProgramDocument::from_patch_file("test:0x1", &pf).unwrap();
+        assert!(!doc.common.globals);
+
+        let fun_edit: Map<String, Value> = serde_json::from_value(serde_json::json!({
+            "section": "fun",
+            "layerIndex": 0,
+            "index": 1,
+            "active": true,
+            "global": true,
+            "operation": "a+b",
+            "arg_a": "On",
+            "arg_b": "On"
+        }))
+        .unwrap();
+        doc.apply_edit(&fun_edit, None).unwrap();
+        assert!(doc.common.globals);
+
+        let disable_globals: Map<String, Value> = serde_json::from_value(serde_json::json!({
+            "section": "common",
+            "layerIndex": 0,
+            "globals": false
+        }))
+        .unwrap();
+        doc.apply_edit(&disable_globals, None).unwrap();
+        assert!(!doc.common.globals);
+    }
+
+    #[test]
+    fn envelope_control_switches_between_natural_and_user_modes() {
+        let pf = PatchFile {
+            name: "Test".to_string(),
+            ..Default::default()
+        };
+        let mut doc = ProgramDocument::from_patch_file("test:0x1", &pf).unwrap();
+        let nat: Map<String, Value> = serde_json::from_value(serde_json::json!({
+            "section": "envelopeControl",
+            "layerIndex": 0,
+            "mode": "Natural"
+        }))
+        .unwrap();
+        doc.apply_edit(&nat, None).unwrap();
+        assert_eq!(doc.layers[0].envelope_control.as_ref().unwrap().mode, "Natural");
+
+        let usr: Map<String, Value> = serde_json::from_value(serde_json::json!({
+            "section": "envelopeControl",
+            "layerIndex": 0,
+            "mode": "User"
+        }))
+        .unwrap();
+        doc.apply_edit(&usr, None).unwrap();
+        assert_eq!(doc.layers[0].envelope_control.as_ref().unwrap().mode, "User");
+    }
 }

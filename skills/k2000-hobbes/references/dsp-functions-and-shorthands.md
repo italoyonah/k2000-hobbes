@@ -2,26 +2,26 @@
 # K2000 DSP Functions (66 Blocks) & Hobbes Shorthands
 
 Place DSP blocks on a layer using `.f1(name, params)`, `.f2(name, params)`, `.f3(name, params)`, `.f4(name, params)`, or `.pitch(params)`.
-Multi-page DSP blocks accept either a parameter object (e.g. `{ freq: 800, res: 18, src1: "LFO1", depth: 1200 }`) or an array of page objects matching `blockNames`.
+Multi-page DSP blocks accept either a parameter object (e.g. `{ freq: 800, res: 18, src1: ["LFO1", 24] }`) or an array of per-page objects matching `blockNames`.
 
 ## Hobbes Shorthand Methods
 
 | Method | Target Block Page | Typical Compatible Algorithm & Block |
 | :--- | :--- | :--- |
-| `.cutoff(hz)` | `Frequency` / `Coarse` | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP`, ALG 8 `F3: LOPASS` |
-| `.res(dB)` | `Resonance` | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP` |
-| `.sep(val)` | `Separation` | ALG 1 `F1: 4POLE LOPASS W/SEP` |
-| `.shape(val)` | `Amount` | ALG 8 `F1: SHAPER` |
-| `.wrap(val)` | `Amount` | ALG 8 `F1: WRAP` |
-| `.pwm(val)` | `PulseWidth` | ALG 8 `F1: PWM` |
+| `.cutoff(hz)` | `Frequency` (`freq` / `coarse`) | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP`, ALG 8 `F3: LOPASS` |
+| `.res(dB)` | `Resonance` (`res`) | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP` |
+| `.sep(val)` | `Separation` (`sep`) | ALG 1 `F1: 4POLE LOPASS W/SEP` |
+| `.shape(val)` | `Amount` (`amount`) | ALG 8 `F1: SHAPER` |
+| `.wrap(val)` | `Amount` (`amount`) | ALG 8 `F1: WRAP` |
+| `.pwm(val)` | `PulseWidth` (`width`) | ALG 8 `F1: PWM` |
 
 ## Common DSP Page Parameters
 
-Every VAST DSP control page supports authentic K2000 modulation routing fields:
-- Base value: `freq` / `coarse` / `fine` / `res` / `gain` / `pan` / `amount` / `width` (depends on page type)
-- Modulation 1: `src1` (control source name/index), `depth` (signed depth)
-- Modulation 2: `src2`, `dptCtl` (depth controller source), `minDpt`, `maxDpt`
-- Tracking: `keyTrk`, `velTrk`, `pad`
+Every VAST DSP control page accepts authentic K2000 parameters & modulation routing:
+- Block base values (single-object shorthand): `freq` (Hz on filter/pitch pages), `res` (dB on `Resonance` page), `sep` (semitones on `Separation` page), `amount` (on `SHAPER`/`WRAP`/`DIST`), `width` (on `PWM`), `gain` (dB on `AMP`), `coarse` (raw signed/unsigned value — also used for `PANNER` / `BAL` position `-64..63`), `fine`, `fine_hz`, `pad` (dB)
+- Modulation 1 (tuple): `src1: [sourceNameOrIdx, signedDepthByte]` (e.g. `src1: ["LFO1", 24]`)
+- Modulation 2 (tuple): `src2: [sourceNameOrIdx, depthCtrlSource, minDepthByte, maxDepthByte]` (e.g. `src2: ["ENV2", "MWheel", 0, 48]`)
+- Tracking: `kscale` (key tracking), `vscale` (velocity tracking)
 
 ## All 66 K2000 DSP Functions
 

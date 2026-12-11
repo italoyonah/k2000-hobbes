@@ -378,3 +378,166 @@ $lead: note("e4 b4").prog("10prg099.krz:0x90dd").bus("B").level(-9)`,
     await rm(work, { recursive: true, force: true });
   }
 });
+
+test("Audit regressions: text validate, bakeSong --song-out, --stems-dry bypass, patterned .alg + .enable/.xfade WASM render, global FUN auto-common, fxcc routing, effectId error", async () => {
+  const work = await mkdtemp(join(tmpdir(), "hobbes-audit-reg-"));
+  const runtime = await createHobbesRuntime();
+  try {
+    // 1. hobbes score validate text mode does not crash and prints duration
+    const valTxt = await runCli([
+      "score",
+      "validate",
+      "-e",
+      '$lead: note("c3 e3").prog("10prg099.krz:0x90c9").bus("B").pan(-0.5).level(-7)',
+      "--cycles",
+      "1",
+    ]);
+    assert.equal(valTxt.code, 0, valTxt.stderr + valTxt.stdout);
+    assert.match(valTxt.stdout, /OK \(strict\).*\(\d+\.\d{2}s\)/);
+
+    // 2. runtime.validate returns accurate channels[].bus/pan/gainDB
+    const v = await runtime.validate(
+      '$lead: note("c3 e3").prog("10prg099.krz:0x90c9").bus("B").pan(-0.5).level(-7)',
+      { cycles: 1 },
+    );
+    assert.equal(v.ok, true);
+    assert.equal(v.channels[0].bus, "B");
+    assert.equal(v.channels[0].pan, -0.5);
+    assert.equal(v.channels[0].gainDB, -7);
+
+    // 3. runtime.bakeSong & CLI --song-out work end-to-end
+    const songOut = join(work, "baked-song.json");
+    const songRes = await runCli([
+      "score",
+      "validate",
+      "-e",
+      'note("c3 e3 g3").prog("10prg099.krz:0x90c9").level(-6)',
+      "--cycles",
+      "1",
+      "--song-out",
+      songOut,
+      "--json",
+    ]);
+    assert.equal(songRes.code, 0, songRes.stderr + songRes.stdout);
+    assert.equal(existsSync(songOut), true);
+    const baked = JSON.parse(await readFile(songOut, "utf8"));
+    assert.equal(baked.tracks.length, 1);
+    assert.equal(baked.tracks[0].events.length, 3);
+
+    // 4. Patterned .alg("1 2") + LayerBuilder .enable()/.xfade() render cleanly in WASM
+    const algRen = await runtime.render(
+      `setcpm(120/4)
+note("c2 g2 c3 g2").prog("10prg099.krz:0x90d9").alg("1 2").k2layer(0, l => l.enable("ModWheel", 0, 127).xfade("Data")).mwheel(1).data(1).level(-6)`,
+      { cycles: 1, tailSeconds: 0.2, metricsOnly: true },
+    );
+    assert.equal(algRen.ok, true);
+    assert.equal(algRen.health.ok, true, algRen.health.issues.join("; "));
+
+    // 5. Global FUN2 auto-enables common.globals without explicit .common({ globals: true })
+    const gfunBase = await runtime.render(
+      `setcpm(120/4)
+note("c2 ~").prog("10prg099.krz:0x90d9").alg(2).f1("2POLE LOWPASS", { freq: 300, res: 12 }).level(-6)`,
+      { cycles: 1, tailSeconds: 0.1, metricsOnly: true },
+    );
+    const gfunMod = await runtime.render(
+      `setcpm(120/4)
+note("c2 ~").prog("10prg099.krz:0x90d9").alg(2).f1("2POLE LOWPASS", { freq: 300, res: 12, src1: ["FUN2", 64] }).fun(2, { op: "a+b", a: "On", b: "On", global: true }).level(-6)`,
+      { cycles: 1, tailSeconds: 0.1, metricsOnly: true },
+    );
+    assert.equal(gfunMod.ok, true);
+    assert.ok(Math.abs(gfunMod.metrics.rmsLeftDB - gfunBase.metrics.rmsLeftDB) > 0.5, `global FUN2 should audibly modulate filter (${gfunMod.metrics.rmsLeftDB} vs ${gfunBase.metrics.rmsLeftDB})`);
+
+    // 6. --stems-dry actually bypasses DigiTech FX on per-channel stems
+    const stemsDir = join(work, "dry-stems");
+    const dryRen = await runCli(
+      [
+        "score",
+        "render",
+        "-e",
+        `setcpm(120/4)
+k2fx({ mode: "master", preset: "Delay Big Hall", wet: 90 })
+$hit: note("~ ~ ~ c4").prog("10prg099.krz:0x90cd").bus("A").clip(0.1).level(-6)`,
+        "--cycles",
+        "1",
+        "--tail",
+        "0.8",
+        "--stems",
+        stemsDir,
+        "--stems-dry",
+        "--json",
+      ],
+    );
+    assert.equal(dryRen.code, 0, dryRen.stderr + dryRen.stdout);
+    const mixBuf = await readFile(join(stemsDir, "mix.wav"));
+    const stemBuf = await readFile(join(stemsDir, "ch01-hit.wav"));
+    // Compare tail RMS of last 0.5s (44100 Hz, 16-bit stereo = 4 bytes/frame)
+    const tailBytes = 22050 * 4;
+    const tailRms = (buf) => {
+      const start = buf.length - tailBytes;
+      let sum = 0;
+      let n = 0;
+      for (let i = start; i + 1 < buf.length; i += 2) {
+        const v = buf.readInt16LE(i) / 32768;
+        sum += v * v;
+        n++;
+      }
+      return Math.sqrt(sum / Math.max(1, n));
+    };
+    assert.ok(tailRms(mixBuf) > 1e-4, `expected audible Cathedral wet tail in mix, got ${tailRms(mixBuf)}`);
+    assert.ok(tailRms(stemBuf) < tailRms(mixBuf) * 0.25, `expected dry stem tail (${tailRms(stemBuf)}) << wet mix tail (${tailRms(mixBuf)})`);
+
+    // 7. Global fxcc() on .ch(2) and per-lane .fxcc() on non-zero channel both reach master FX
+    const fxDry = await runtime.render(
+      `setcpm(120/4)
+k2fx({ mode: "master", preset: "Delay Big Hall", wet: 50 })
+fxcc(91, 0)
+$a: note("~ ~ ~ c4").prog("10prg099.krz:0x90cd").ch(2).bus("A").clip(0.1).level(-6)`,
+      { cycles: 1, tailSeconds: 1.0, metricsOnly: true },
+    );
+    const fxWet = await runtime.render(
+      `setcpm(120/4)
+k2fx({ mode: "master", preset: "Delay Big Hall", wet: 50 })
+fxcc(91, 1)
+$a: note("~ ~ ~ c4").prog("10prg099.krz:0x90cd").ch(2).bus("A").clip(0.1).level(-6)`,
+      { cycles: 1, tailSeconds: 1.0, metricsOnly: true },
+    );
+    assert.ok(
+      fxWet.metrics.tailRMSDB > fxDry.metrics.tailRMSDB + 6,
+      `expected fxcc(91,1) on .ch(2) to boost tail (${fxWet.metrics.tailRMSDB} vs ${fxDry.metrics.tailRMSDB})`,
+    );
+
+    const laneFxDry = await runtime.render(
+      `setcpm(120/4)
+k2fx({ mode: "master", preset: "Delay Big Hall", wet: 50 })
+$a: note("c2 ~ ~ ~").prog("10prg099.krz:0x90d9").bus("B").clip(0.1).level(-12)
+$b: note("~ ~ ~ c4").prog("10prg099.krz:0x90cd").bus("A").clip(0.1).fxcc(91, 0).level(-6)`,
+      { cycles: 1, tailSeconds: 1.0, metricsOnly: true },
+    );
+    const laneFxWet = await runtime.render(
+      `setcpm(120/4)
+k2fx({ mode: "master", preset: "Delay Big Hall", wet: 50 })
+$a: note("c2 ~ ~ ~").prog("10prg099.krz:0x90d9").bus("B").clip(0.1).level(-12)
+$b: note("~ ~ ~ c4").prog("10prg099.krz:0x90cd").bus("A").clip(0.1).fxcc(91, 1).level(-6)`,
+      { cycles: 1, tailSeconds: 1.0, metricsOnly: true },
+    );
+    assert.ok(
+      laneFxWet.metrics.tailRMSDB > laneFxDry.metrics.tailRMSDB + 6,
+      `expected lane .fxcc(91,1) on ch2 to boost tail (${laneFxWet.metrics.tailRMSDB} vs ${laneFxDry.metrics.tailRMSDB})`,
+    );
+
+    // 8. Unsupported user effectId fails explicitly instead of being silently ignored
+    await assert.rejects(
+      () =>
+        runtime.render(
+          `setcpm(120/4)
+k2fx({ mode: "master", effectId: "user-fx-1", wet: 40 })
+note("c3").prog("10prg099.krz:0x90c9")`,
+          { cycles: 1, tailSeconds: 0.1, metricsOnly: true },
+        ),
+      /effectId|user effect|not supported/i,
+    );
+  } finally {
+    await runtime.dispose();
+    await rm(work, { recursive: true, force: true });
+  }
+});

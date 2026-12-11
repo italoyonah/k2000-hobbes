@@ -2,7 +2,7 @@
 
 The shipped bundle contains **2,377 authentic Kurzweil K2000 patches** across **260 banks**:
 - **1,829 ROM/synth patches** (`sampleKind: "rom"`) — backed by the shipped 8 MiB `k2000_pcm.bin` ROM. Play immediately offline with zero downloads.
-- **548 RAM-sample patches** (`sampleKind: "ram"`) — require per-bank RAM sample WAVs (cached on demand into `~/.cache/k2000-hobbes/samples/` or pre-fetched via `hobbes setup --samples`).
+- **548 RAM-sample patches** (`sampleKind: "ram"`) — require per-bank RAM sample WAVs (cached on demand into `~/.cache/k2000-hobbes/samples/` or pre-fetched via `hobbes setup fetch --samples`).
 
 Never guess patch IDs or rely on ambiguous bare names. Always pass full bank-qualified IDs (`"<bank>:<recordId>"`).
 
@@ -48,14 +48,17 @@ hobbes setup fetch --bank BEST106.KRZ
 hobbes setup fetch --samples
 ```
 
-## Keymaps (722 ROM + User Keymaps)
+## Playback Mode, Timbre Shift & Keymaps (722 Catalog Entries)
 
-Override a layer's keymap via `.keymap("<name>")`, `.playMode("Normal" | "Reverse" | "BiDirect" | "Noise")`, and `.timbreShift(-128..127)`:
+Adjust sample playback per layer with `.playMode("normal" | "reverse" | "bidirect" | "noise")` and `.timbreShift(-128..127)`:
 
 ```js
 note("c2 g2 bb2 c3")
   .prog("10prg099.krz:0x90d9")
-  .keymap("Sawtooth")
+  .playMode("normal")
+  .timbreShift(4)
   .alg(2)
   .f1("2POLE LOWPASS", { freq: 900, res: 18 })
 ```
+
+> **Note on `.keymap()`:** `.keymap("<id-or-unique-name>")` validates against the 722-entry keymap catalog and records `keymap_id`, but `vast-core` does not yet swap keymap sample zones at runtime (compiles with warning `W_KEYMAP_SWAP_UNSUPPORTED`). To use a different waveform or multisample, select a ROM patch that already embeds that keymap via `hobbes patches list --search "<name>" --rom-only`.

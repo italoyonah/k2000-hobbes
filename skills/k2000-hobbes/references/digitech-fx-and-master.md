@@ -6,15 +6,17 @@
 ```js
 k2fx({ mode: "master", preset: "Sweet Hall", wet: 45 })
 // Or customize by configuration & explicit parameters:
-k2fx({ mode: "master", config: "Stereo Delay", wet: 32, params: { Feedback: 45 } })
-// Real-time wet/dry or FX parameter modulation:
+k2fx({ mode: "master", config: "Stereo Delay", wet: 32, params: { Feedback: 5 } })
+// Real-time wet/dry or FX parameter modulation (applies in mode: "master"):
 fxcc(91, sine.range(0.2, 0.7))
 ```
 
+Note: `params` values use authentic K2000 hardware ordinal ranges from the schema (for example, `Stereo Delay` `Feedback` is `0..10`, not `0..100`). User `effectId` presets are not bundled in the offline renderer — use factory `preset` or `config`.
+
 Inspect editable parameter bounds and allowed `realtimeControllers` for any preset or config via:
 ```bash
-hobbes fx --inspect "Sweet Hall" --json
-hobbes fx --configs --json
+hobbes fx get "Sweet Hall" --json
+hobbes fx configs --json
 ```
 
 ## All 47 DigiTech Factory FX Presets
@@ -101,11 +103,11 @@ hobbes fx --configs --json
 | 26 | `EQ + Chorus + 4-Tap Delay + Mixer` | eqChorusFourTapMixer | 20 | 9, 10, 12, 13, 17, 18, 20, 23, 24, 25, 26, 27, 49, 52, 53, 54, 58, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 91 |
 | 27 | `EQ + Flange + 4-Tap Delay + Mixer` | eqFlangeFourTapMixer | 21 | 9, 17, 20, 21, 23, 24, 25, 26, 27, 33, 35, 36, 37, 49, 58, 59, 60, 61, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 91 |
 
-## Master Controls (`k2master()`, `k2bus()`)
+## Master Controls (`k2master()`, `k2bus()`, and Bus Routing)
 
-- `k2master({ tuningCents, transpose, intonation, tonic, keySwitch, velocityMap, pressureMap })`
-- `k2bus({ b, c, d })`
-- Intonation is shared across the entire K2000 workstation.
+- **Single shared DigiTech FX processor + dry bypass buses:** Every K2000 shares one DigiTech FX processor fed exclusively by **Bus A** (`.bus("A")`). Voices routed to **Bus B / C / D** (`.bus("B" | "C" | "D")`) bypass the DigiTech FX processor completely and fold down dry into the stereo Mix output by default (controlled via `k2bus({ b: "mix" | "separate", c: ..., d: ... })`). Use `.bus("program")` (the default) to keep each patch's own layer output pair assignment.
+- **`k2fx({ mode, preset, config, wet, bypassed, params, mod })`:** `mode` accepts `"master"`, `"program"`, `"setup"`, or `"auto"`. `fxcc(ccNum, pattern)` modulates the active master FX processor.
+- **`k2master({ tuningCents, transpose, intonation, tonic, keySwitch, velocityMap, pressureMap })`:** Intonation is shared across the entire K2000 workstation.
 
 ### Intonation Tables (17)
 1: `Equal`, 2: `ClassicJust`, 3: `Just/b7th`, 4: `Harmonic`, 5: `JustHarmonic`, 6: `Werkmeister`, 7: `1/5th Comma`, 8: `1/4th Comma`, 9: `IndianRaga`, 10: `Arabic`, 11: `1Bali/Java`, 12: `2Bali/Java`, 13: `3Bali/Java`, 14: `Tibetian`, 15: `CarlosAlpha`, 16: `Pyth/aug4`, 17: `Pyth/dim5`

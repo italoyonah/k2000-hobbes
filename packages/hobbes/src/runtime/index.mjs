@@ -199,7 +199,7 @@ export async function createHobbesRuntime(opts = {}) {
       cycles: res.cycles,
       startCycle: res.startCycle,
       beatsPerCycle: res.beatsPerCycle,
-      durationSec: res.durationSec,
+      durationSec: res.summary?.durationSec ?? res.durationSec ?? 0,
       channels: channelDetails,
       ccBindings: res.ccBindings || [],
       compatMappings: res.compatMappings || [],
@@ -729,13 +729,27 @@ export async function createHobbesRuntime(opts = {}) {
       if (workerPool) {
         return workerPool.call("bakeSong", code, compileOpts);
       }
-      const [{ compileToSongTracks }, schema] = await Promise.all([loadHobbesCompilerMods(), assetStore.getSchema()]);
-      return compileToSongTracks(code, {
-        catalog: schema.catalog,
-        vastSchema: schema.vastSchema,
-        effectSchema: schema.effectSchema,
-        ...compileOpts,
-      });
+      const compiled = await _compile(code, compileOpts);
+      if (!compiled.ok || !compiled.vastPlan) {
+        const firstErr = compiled.errors?.[0];
+        throw scoreError(
+          firstErr?.code || "E_EVAL_RUNTIME",
+          firstErr?.message || "Bake requires a valid score.",
+          { hint: firstErr?.hint || null, details: { errors: compiled.errors } },
+        );
+      }
+      const { compileToSongTracks } = await loadHobbesCompilerMods();
+      return compileToSongTracks(
+        {
+          ok: true,
+          bpm: compiled.bpm,
+          cycles: compiled.cycles,
+          beatsPerCycle: compiled.beatsPerCycle,
+          vastPlan: compiled.vastPlan,
+          channelMap: compiled.channels,
+        },
+        { title: compileOpts.title },
+      );
     },
 
     async renderPlan(plan, renderOpts = {}) {

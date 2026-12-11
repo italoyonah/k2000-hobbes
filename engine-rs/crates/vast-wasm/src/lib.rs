@@ -427,6 +427,11 @@ impl WasmVastEngine {
                 return Err(format!("Invalid wetDryPercent {w}"));
             }
         }
+        if let Some(eid) = fx.effect_id.as_deref() {
+            return Err(format!(
+                "User effectId {eid} is not supported by the offline renderer (use presetId or configId)"
+            ));
+        }
         let mut doc: Option<EffectDocument> = None;
         if let Some(pid) = fx.preset_id {
             let preset = self

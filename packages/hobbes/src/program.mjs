@@ -11,6 +11,7 @@ import {
   macroScale,
   number,
   parameters,
+  selector,
   shorthand,
   source,
   encodeCoarse,
@@ -46,8 +47,9 @@ function fields(opts, rules) {
 }
 const integral = (lo, hi) => (v, k) => int(v, lo, hi, k);
 const continuous = (lo, hi) => (v, k) => number(v, lo, hi, k);
+const isPlainObject = (v) => Boolean(v) && Object.getPrototypeOf(v) === Object.prototype;
 
-export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
+export function lowerProgram(lane, patch, schema, cycles, ccBindings, warnings = null) {
   const layers = (patch.layerMeta ?? [{ algorithm: patch.algorithm ?? 1, slots: {} }]).map((row) => ({
     algorithm: row.algorithm,
     slots: { ...row.slots },
@@ -73,13 +75,18 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
     }
     if (name === 'alt') used.add(24);
     if (name === 'fun') {
-      reserved(args[2]);
-      reserved(args[3]);
+      if (isPlainObject(args[1])) {
+        if (args[1].a !== undefined) reserved(args[1].a);
+        if (args[1].b !== undefined) reserved(args[1].b);
+      } else {
+        reserved(args[2]);
+        reserved(args[3]);
+      }
     }
     if (name === 'lfo' && args[1]?.rateCtrl !== undefined) reserved(args[1].rateCtrl);
     if (name === 'asr' && args[1]?.trigger !== undefined) reserved(args[1].trigger);
-    if (name === 'naturalEnv')
-      for (const stage of Object.values(args[0] ?? {})) {
+    if (name === 'naturalEnv' && isPlainObject(args[0]))
+      for (const stage of Object.values(args[0])) {
         if (stage?.control !== undefined) reserved(stage.control);
       }
     if (name === 'enable' || name === 'xfade') reserved(args[0]);
@@ -264,11 +271,21 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
       return index + 1;
     }
     if (name === 'keymap') {
-      check(
-        schema.keymaps.some((k) => k.id === v),
-        'Unknown keymap ID ' + v,
-      );
-      edit(index, 'keymap', { keymap_id: v });
+      const km = selector(schema.keymaps, v, 'keymap');
+      edit(index, 'keymap', { keymap_id: km.id });
+      warnings?.push({
+        code: 'W_KEYMAP_SWAP_UNSUPPORTED',
+        message:
+          'Resolved keymap "' +
+          km.name +
+          '" (' +
+          km.id +
+          '), but runtime keymap zone swapping is not yet implemented in vast-core; layer ' +
+          index +
+          ' keeps its patch sample zones. Pick a patch with this keymap via `hobbes patches list --search "' +
+          km.name +
+          '" --rom-only`.',
+      });
     }
     if (name === 'keyRange' || name === 'velRange') {
       const key = name === 'keyRange' ? 'key' : 'vel';
@@ -279,14 +296,14 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
     if (name === 'transpose') edit(index, 'keymap', { transpose: int(v, -128, 127, name) });
     if (name === 'enable')
       edit(index, 'layer', {
-        controls: {
+        layer_controls: {
           enable_control: src(v),
           enable_reversed: false,
           enable_min: int(b, -128, 127, name),
           enable_max: int(c, b, 127, name),
         },
       });
-    if (name === 'xfade') edit(index, 'layer', { controls: { crossfade_control: src(v) } });
+    if (name === 'xfade') edit(index, 'layer', { layer_controls: { crossfade_control: src(v) } });
     if (name === 'output') {
       const wire = fields(v, {
         pair: [
@@ -442,7 +459,7 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
             wrap: 'ALG 8 F1 WRAP',
             pwm: 'ALG 8 F1 PWM',
           }[name] +
-          '. Run hobbes schema --section functions or see docs/vast-reference.md.',
+          '. Run hobbes schema get --section functions or see docs/vast-reference.md.',
       );
       block(index, 'F' + found[0], found[1], { [key]: v }, 0, macroCache);
     } else if (name === 'pitch') block(index, 'pitch', { name: 'PITCH', blockTypes: [7] }, v, 0, macroCache);
@@ -465,24 +482,29 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
         }),
       );
     else if (name === 'naturalEnv') {
-      const rate = (x) =>
-        fields(
-          x,
-          Object.fromEntries(
-            ['adjust', 'key_tracking', 'velocity_tracking', 'control', 'depth'].map((k) => [
-              k,
-              [k, k === 'control' ? src : continuous(0.018, 50)],
-            ]),
-          ),
-        );
-      edit(index, 'envelopeControl', {
-        ...fields(v ?? {}, {
-          attack: ['attack', rate],
-          decay: ['decay', rate],
-          release: ['release', rate],
-        }),
-        mode: 'Natural',
-      });
+      if (v === false) {
+        edit(index, 'envelopeControl', { mode: 'User' });
+      } else {
+        const rate = (x) =>
+          fields(
+            x,
+            Object.fromEntries(
+              ['adjust', 'key_tracking', 'velocity_tracking', 'control', 'depth'].map((k) => [
+                k,
+                [k, k === 'control' ? src : continuous(0.018, 50)],
+              ]),
+            ),
+          );
+        const envOpts = v === true || v === undefined ? {} : v;
+        edit(index, 'envelopeControl', {
+          ...fields(envOpts, {
+            attack: ['attack', rate],
+            decay: ['decay', rate],
+            release: ['release', rate],
+          }),
+          mode: 'Natural',
+        });
+      }
     } else if (['ampenv', 'env2', 'env3', 'attack', 'decay', 'sustain', 'release'].includes(name)) {
       const adsr = { attack: 0, decay: 3, sustain: 3, release: 4 };
       const target = name in adsr ? 'ampenv' : name;
@@ -514,7 +536,8 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
       edit(index, 'envelope', row);
     } else if (['lfo', 'asr', 'fun'].includes(name)) {
       const idx = int(v, 1, name === 'fun' ? 4 : 2, name) - 1;
-      const opts = name === 'fun' ? (extra ?? {}) : b;
+      const funObj = name === 'fun' && isPlainObject(b);
+      const opts = name === 'fun' ? (funObj ? b : (extra ?? {})) : b;
       const rules = { global: ['global', bool] };
       if (name === 'lfo')
         Object.assign(rules, {
@@ -540,9 +563,23 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
             ['delay', 'attack', 'release'].map((k) => [k, [k + '_s', continuous(0, 60)]]),
           ),
         });
+      if (funObj)
+        Object.assign(rules, {
+          op: [
+            'operation',
+            (x) =>
+              choice(
+                x,
+                schema.funOperations.map((f) => f.name),
+                'FUN operation',
+              ),
+          ],
+          a: ['arg_a', src],
+          b: ['arg_b', src],
+        });
       const values = fields(opts, rules);
       check(!values.global || idx % 2 === 1, 'Only even-numbered modulators have global variants');
-      if (name === 'fun')
+      if (name === 'fun' && !funObj)
         Object.assign(values, {
           operation: choice(
             b,
@@ -552,6 +589,11 @@ export function lowerProgram(lane, patch, schema, cycles, ccBindings) {
           arg_a: src(c),
           arg_b: src(d),
         });
+      else if (funObj) {
+        check(values.operation !== undefined, 'fun requires an op field');
+        values.arg_a ??= src('Off');
+        values.arg_b ??= src('Off');
+      }
       edit(index, name, { index: idx, active: true, ...values });
     }
   }

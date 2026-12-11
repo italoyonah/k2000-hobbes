@@ -13,16 +13,20 @@ const WEBAUDIO_ONLY_KEYS = new Map([
   ["lp", "Use .cutoff(...) or .f3(\"LOPASS\", { freq: ... })"],
   ["hpf", "Use .f3(\"HIPASS\", { freq: ... })"],
   ["hp", "Use .f3(\"HIPASS\", { freq: ... })"],
-  ["bpf", "Use .f3(\"BANDPASS\", { freq: ... })"],
-  ["bp", "Use .f3(\"BANDPASS\", { freq: ... })"],
+  ["bpf", "Use .alg(2).f1(\"BANDPASS FILT\", { freq: ... }) or .alg(5).f3(\"BAND2\", { freq: ... })"],
+  ["bp", "Use .alg(2).f1(\"BANDPASS FILT\", { freq: ... }) or .alg(5).f3(\"BAND2\", { freq: ... })"],
   ["lpq", "Use .res(...) or a resonant Hobbes filter block"],
   ["resonance", "Use .res(...) or a resonant Hobbes filter block"],
   ["room", "Use k2fx({ mode: \"master\", preset: \"Sweet Hall\", wet: ... })"],
   ["delay", "Use k2fx({ config: \"Stereo Delay\", wet: ... })"],
+  ["delaytime", "Use k2fx({ config: \"Stereo Delay\", params: { DelayTime: ... } })"],
+  ["delayfeedback", "Use k2fx({ config: \"Stereo Delay\", params: { Feedback: ... } })"],
   ["crush", "Use a K2000 VAST shaper/dist/wrap block (.shape() / .wrap())"],
+  ["coarse", "Use a K2000 VAST shaper/dist/wrap block (.shape() / .wrap())"],
   ["distort", "Use .f2(\"DIST\") or .f2(\"SHAPER\")"],
-  ["vowel", "Use K2000 formant/twin-peaks filters (TWIN PEAKS BANDPASS / 2POLE BANDPASS)"],
+  ["vowel", "Use K2000 formant/twin-peaks filters (TWIN PEAKS BANDPASS / BANDPASS FILT)"],
   ["fm", "Use K2000 VAST SYNC/SW+SHP/X-AMP algorithms"],
+  ["fmh", "Use K2000 VAST SYNC/SW+SHP/X-AMP algorithms"],
   ["orbit", "Use K2000 output pairs .bus(\"A\"|\"B\"|\"C\"|\"D\")"],
   ["bank", "Use .prog(\"<K2000 program>\") to select a K2000 bank/program"],
   ["phaser", "Use DigiTech K2000 FX configurations via k2fx()"],
@@ -322,10 +326,13 @@ function eventsIn(state, begin, end, anchor, cps, offline, activeLanes = state.k
   const queryBegin = Math.max(0, begin - margin);
   const queryEnd = offline ? end : end + margin;
   const initialOnset = offline || begin === 0;
-  controlsDuring(state.globalControls ?? [], 0, queryBegin, queryEnd, undefined, initialOnset);
+  const fxOwnerChannel = activeLanes.find((l) => !l.visualOnly)?.channel ?? 0;
+  controlsDuring(state.globalControls ?? [], fxOwnerChannel, queryBegin, queryEnd, undefined, initialOnset);
   for (const lane of activeLanes) {
-    const continuous = lane.controls.filter((c) => c.kind !== "polyPressure");
+    const fxControls = lane.controls.filter((c) => c.kind === "fxController");
+    const continuous = lane.controls.filter((c) => c.kind !== "polyPressure" && c.kind !== "fxController");
     const pressure = lane.controls.filter((c) => c.kind === "polyPressure");
+    controlsDuring(fxControls, fxOwnerChannel, queryBegin, queryEnd, undefined, initialOnset);
     controlsDuring(continuous, lane.channel, queryBegin, queryEnd, undefined, initialOnset);
     const laneNotes = [];
     const seenWholeNotes = new Set();
@@ -363,6 +370,7 @@ function eventsIn(state, begin, end, anchor, cps, offline, activeLanes = state.k
         velocity: number(v.velocity ?? v.gain ?? 0.8, 0.00001, 1, "velocity"),
       });
       if (start >= queryBegin) {
+        controlsDuring(fxControls, fxOwnerChannel, start, Math.min(queryEnd, start + margin), note, true);
         controlsDuring(continuous, lane.channel, start, Math.min(queryEnd, start + margin), note, true);
       }
       controlsDuring(
@@ -585,7 +593,14 @@ function compileEvaluatedState(state, opts, result) {
       setting(lane, "prog") ?? defaultPatch ?? catalog.patches[0]?.id,
       "program",
     );
-    const { edits, controls } = lowerProgram(lane, patch, vastSchema, startCycle + cycles, result.ccBindings);
+    const { edits, controls } = lowerProgram(
+      lane,
+      patch,
+      vastSchema,
+      startCycle + cycles,
+      result.ccBindings,
+      result.warnings,
+    );
     lane.controls = controls;
     const part = {
       channel,
@@ -605,7 +620,15 @@ function compileEvaluatedState(state, opts, result) {
     );
     if (!previous) channels.push(part);
     pairs[channel] = bus;
-    result.channelMap.push({ name: label, channel, patch: patch.id, shadow: Boolean(lane.shadow) });
+    result.channelMap.push({
+      name: label,
+      channel,
+      patch: patch.id,
+      bus,
+      pan: part.pan,
+      gainDB: part.gainDB,
+      shadow: Boolean(lane.shadow),
+    });
   }
 
   let activeK2Lanes = k2Lanes;

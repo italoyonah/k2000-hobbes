@@ -12,11 +12,11 @@ Always inspect slot spans before placing DSP blocks — placing a 2-block or 3-b
 
 ## Common Synthesis Picks
 
-- **ALG 1** (`F1: 3-block`): `4POLE LOPASS W/SEP`, `4POLE HIPASS W/SEP`, `TWIN PEAKS BANDPASS`, `DOUBLE NOTCH W/SEP` -> enables `.cutoff()`, `.res()`, `.sep()`.
-- **ALG 2** (`F1: 2-block`, `F3: PANNER`, `F4: AMP`): `2POLE LOWPASS`, `2POLE ALLPASS`, `SW+SHP`, `SAW+`, `PARA MID` -> stereo workhorse with `.cutoff()` & `.res()`.
-- **ALG 8** (`F1: 1-block`, `F2: 1-block`, `F3: 1-block`, `F4: AMP`): Classic 3-stage serial chain (`SHAPER`, `WRAP`, `PWM`, `DIST`, `LOPASS`, `HIPASS`) -> enables `.shape()`, `.wrap()`, `.pwm()`.
-- **ALG 10** (`F1: 1-block`, `F2: 2-block`, `F4: AMP`): Pre-shaper/oscillator into 2-block resonant filter.
-- **ALG 27** (`F1/F2` hard-sync topology): `SYNC MASTER` + `SYNC SLAVE` hard-sync leads.
+- **ALG 1** (`F1: 3-block`, `F4: AMP`): `4POLE LOPASS W/SEP`, `4POLE HIPASS W/SEP`, `TWIN PEAKS BANDPASS`, `DOUBLE NOTCH W/SEP` -> enables `.cutoff()`, `.res()`, `.sep()`.
+- **ALG 2** (`F1: 2-block`, `F3: 1-block PANNER`, `F4: AMP`): `2POLE LOWPASS`, `BANDPASS FILT`, `NOTCH FILTER`, `2POLE ALLPASS`, `PARA MID` -> stereo workhorse with `.cutoff()` & `.res()`.
+- **ALG 8** (`F1: 1-block`, `F2: 1-block`, `F3: 1-block`, `F4: AMP`): Classic 3-stage serial chain (`SHAPER`, `WRAP`, `PWM`, `DIST`, `LOPASS`, `HIPASS`, `SW+SHP`, `SAW+`) -> enables `.shape()`, `.wrap()`, `.pwm()`.
+- **ALG 16** (`F1: 1-block`, `F2: 2-block`, `F4: AMP`): Pre-shaper/oscillator in `F1` into 2-block resonant filter (`2POLE LOWPASS`, `BANDPASS FILT`) in `F2`.
+- **ALG 27** (`F1: SYNC M`, `F2: SYNC S`, `F3: 1-block`, `F4: AMP`): Hard-sync oscillator topology (`SYNC M` + `SYNC S`).
 
 ## Complete Algorithm Table (ALG 1–31)
 
@@ -66,26 +66,26 @@ hobbes schema get --fn "2POLE LOWPASS" --json
 # K2000 DSP Functions (66 Blocks) & Hobbes Shorthands
 
 Place DSP blocks on a layer using `.f1(name, params)`, `.f2(name, params)`, `.f3(name, params)`, `.f4(name, params)`, or `.pitch(params)`.
-Multi-page DSP blocks accept either a parameter object (e.g. `{ freq: 800, res: 18, src1: "LFO1", depth: 1200 }`) or an array of page objects matching `blockNames`.
+Multi-page DSP blocks accept either a parameter object (e.g. `{ freq: 800, res: 18, src1: ["LFO1", 24] }`) or an array of per-page objects matching `blockNames`.
 
 ## Hobbes Shorthand Methods
 
 | Method | Target Block Page | Typical Compatible Algorithm & Block |
 | :--- | :--- | :--- |
-| `.cutoff(hz)` | `Frequency` / `Coarse` | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP`, ALG 8 `F3: LOPASS` |
-| `.res(dB)` | `Resonance` | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP` |
-| `.sep(val)` | `Separation` | ALG 1 `F1: 4POLE LOPASS W/SEP` |
-| `.shape(val)` | `Amount` | ALG 8 `F1: SHAPER` |
-| `.wrap(val)` | `Amount` | ALG 8 `F1: WRAP` |
-| `.pwm(val)` | `PulseWidth` | ALG 8 `F1: PWM` |
+| `.cutoff(hz)` | `Frequency` (`freq` / `coarse`) | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP`, ALG 8 `F3: LOPASS` |
+| `.res(dB)` | `Resonance` (`res`) | ALG 2 `F1: 2POLE LOWPASS`, ALG 1 `F1: 4POLE LOPASS W/SEP` |
+| `.sep(val)` | `Separation` (`sep`) | ALG 1 `F1: 4POLE LOPASS W/SEP` |
+| `.shape(val)` | `Amount` (`amount`) | ALG 8 `F1: SHAPER` |
+| `.wrap(val)` | `Amount` (`amount`) | ALG 8 `F1: WRAP` |
+| `.pwm(val)` | `PulseWidth` (`width`) | ALG 8 `F1: PWM` |
 
 ## Common DSP Page Parameters
 
-Every VAST DSP control page supports authentic K2000 modulation routing fields:
-- Base value: `freq` / `coarse` / `fine` / `res` / `gain` / `pan` / `amount` / `width` (depends on page type)
-- Modulation 1: `src1` (control source name/index), `depth` (signed depth)
-- Modulation 2: `src2`, `dptCtl` (depth controller source), `minDpt`, `maxDpt`
-- Tracking: `keyTrk`, `velTrk`, `pad`
+Every VAST DSP control page accepts authentic K2000 parameters & modulation routing:
+- Block base values (single-object shorthand): `freq` (Hz on filter/pitch pages), `res` (dB on `Resonance` page), `sep` (semitones on `Separation` page), `amount` (on `SHAPER`/`WRAP`/`DIST`), `width` (on `PWM`), `gain` (dB on `AMP`), `coarse` (raw signed/unsigned value — also used for `PANNER` / `BAL` position `-64..63`), `fine`, `fine_hz`, `pad` (dB)
+- Modulation 1 (tuple): `src1: [sourceNameOrIdx, signedDepthByte]` (e.g. `src1: ["LFO1", 24]`)
+- Modulation 2 (tuple): `src2: [sourceNameOrIdx, depthCtrlSource, minDepthByte, maxDepthByte]` (e.g. `src2: ["ENV2", "MWheel", 0, 48]`)
+- Tracking: `kscale` (key tracking), `vscale` (velocity tracking)
 
 ## All 66 K2000 DSP Functions
 
@@ -164,8 +164,11 @@ Every VAST DSP control page supports authentic K2000 modulation routing fields:
 
 ## Hardware Rules & Reserved CCs
 
-- **Even-only `global: true`:** Only `LFO2`, `ASR2`, `FUN2`, and `FUN4` can set `{ global: true }` (per-program shared modulator). Odd modulators (`LFO1`, `ASR1`, `FUN1`, `FUN3`) are strictly per-voice.
-- **LFO rates:** `minRate` and `maxRate` accept K2000 hardware integer words `0..255`.
+- **Even-only `global: true`:** Only `LFO2`, `ASR2`, `FUN2`, and `FUN4` can set `{ global: true }` (per-program shared modulator). Setting `global: true` automatically enables program `common.globals` unless `.common({ globals: false })` is explicitly set. Odd modulators (`LFO1`, `ASR1`, `FUN1`, `FUN3`) are strictly per-voice.
+- **LFO:** `.lfo(1|2, { minRate, maxRate, rateCtrl, shape, phase, global })` — `minRate`/`maxRate` accept K2000 hardware rate words `0..255` (or `{ minRate, maxRate }` Hz/words).
+- **ASR:** `.asr(1|2, { trigger, mode, delay, attack, release, global })` — `mode`: `"Norm" | "Hold" | "Repeat"`.
+- **FUN:** Accepts either positional `.fun(1..4, op, a, b, { global }?)` or object `.fun(1..4, { op, a, b, global })` (e.g. `.fun(1, "a+b", "LFO1", "ENV2")` or `.fun(2, { op: "a*b", a: "LFO2", b: "MWheel", global: true })`).
+- **Program common settings:** `.common({ monophonic, legato, portamento, globals, ... })`.
 - **Reserved MIDI CCs:**
   - `CC 1`: `.mwheel(v)` (ModWheel)
   - `CC 6`: `.data(v)` (Data Entry)
@@ -175,19 +178,19 @@ Every VAST DSP control page supports authentic K2000 modulation routing fields:
 
 ## Envelopes (7-Segment K2000 VAST)
 
-- `.ampenv(spec)` / `.env2(spec)` / `.env3(spec)` — Full 7-segment K2000 envelopes (`attack1..3`, `decay`, `release1..3`, `loop`, `loopCount`).
-- `.naturalEnv(true | false)` — Switch AMPENV between Sample Natural Envelope and User Envelope.
+- `.ampenv(spec)` / `.env2(spec)` / `.env3(spec)` — Full 7-segment K2000 envelopes. Pass either a pipe-separated string `"0.01:1 | 0.2:0.8 | 0:0.8 | 0.4:0.5 | 0.3:0 | 0:0 | 0:0"` (`timeSec:level` for `A1..A3, D, R1..R3`; missing trailing segments default to `0:0`) or an object `{ segments: [[timeSec, level], ...], bipolar?, loopType?, numLoops? }`.
+- `.naturalEnv(true | false | { attack?, decay?, release? })` — Switch AMPENV between Sample Natural Envelope (`true` or rate-adjustment object `{ attack, decay, release }`) and User Envelope (`false`).
 - Quick ADSR shorthands: `.attack(s)`, `.decay(s)`, `.sustain(0..1)`, `.release(s)`.
 - **Envelope loop types (7):** `0`, `1`, `2`, `3`, `5`, `6`, `7`.
 - **Sample playback modes (4):** `normal`, `reverse`, `bidirect`, `noise`.
 
 ## LFO Shapes (27)
 
-`[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`
+`None`, `Sine`, `+Sine`, `Square`, `+Square`, `Triangle`, `+Triangle`, `Rise Saw`, `+Rise Saw`, `Fall Saw`, `+Fall Saw`, `3 Step`, `+3 Step`, `4 Step`, `+4 Step`, `5 Step`, `+5 Step`, `6 Step`, `+6 Step`, `7 Step`, `+7 Step`, `8 Step`, `+8 Step`, `10 Step`, `+10 Step`, `12 Step`, `+12 Step`
 
 ## FUN Operations (52)
 
-`[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`, `[object Object]`
+`None`, `a+b`, `a-b`, `(a+b)/2`, `a/2+b`, `a/4+b/2`, `(a+2b)/3`, `a*b`, `-a*b`, `a*10^b`, `|a+b|`, `|a-b|`, `min(a,b)`, `max(a,b)`, `Quantize B to A`, `lowpass(f=a,b)`, `hipass(f=a,b)`, `b/(1-a)`, `a(b-y)`, `(a+b)^2`, `sin(a+b)`, `cos(a+b)`, `tri(a+b)`, `warp1(a,b)`, `warp2(a,b)`, `warp3(a,b)`, `warp4(a,b)`, `warp8(a,b)`, `a AND b`, `a OR b`, `b>a`, `ramp(f=a+b)`, `ramp(f=a-b)`, `ramp(f=(a+b)/2)`, `ramp(f=a*b)`, `ramp(f=-a*b)`, `ramp(f=a*10^b)`, `ramp(f=(a+b)/4)`, `a(y+b)`, `ay+b`, `(a+1)y+b`, `y+a(y+b)`, `a|y|+b`, `Sample B on A`, `Sample B on ~A`, `Track B while A`, `diode(a-b)`, `diode(a-b+.5)`, `diode(a-b-.5)`, `diode(a-b+.25)`, `diode(a-b-.25)`, `Track B while ~A`
 
 ## Key Internal Control Sources (subset of 256 total)
 
@@ -195,9 +198,9 @@ Every VAST DSP control page supports authentic K2000 modulation routing fields:
 
 ## Writable Real-Time Control Sources (69)
 
-`ModWheel` (1), `Breath` (2), `Midi03` (3), `Foot` (4), `PortTim` (5), `Data` (6), `Volume` (7), `Balance` (8), `Midi09` (9), `Pan` (10), `Express` (11), `Midi12` (12), `Midi13` (13), `Midi14` (14), `Midi15` (15), `Ctl A` (16), `Ctl B` (17), `Ctl C` (18), `Ctl D` (19), `Midi20` (20), `Midi21` (21), `Midi22` (22), `Midi23` (23), `Midi24` (24), `Midi25` (25), `Midi26` (26), `Midi27` (27), `Midi28` (28), `Midi29` (29), `Midi30` (30), `Midi31` (31), `MPress` (33), `BMPres` (34), `PWHeel` (35), `Bi-Mwl` (36), `Sustain` (64), `PortSw` (65), `SostPd` (66), `SoftPd` (67), `LegatoSW` (68), `FrezPd` (69), `Midi70` (70), `Midi71` (71), `Midi72` (72), `Midi73` (73), `Midi74` (74), `Midi75` (75), `Midi76` (76), `Midi77` (77), `Midi78` (78), `Midi79` (79), `Ctl E` (80), `Ctl F` (81), `Ctl G` (82), `Ctl H` (83), `Midi84` (84), `Midi85` (85), `Midi86` (86), `Midi87` (87), `Midi88` (88), `Midi89` (89), `Midi90` (90), `FX Depth` (91), `Midi92` (92)
+`ModWheel` (1), `Breath` (2), `Midi03` (3), `Foot` (4), `PortTim` (5), `Data` (6), `Volume` (7), `Balance` (8), `Midi09` (9), `Pan` (10), `Express` (11), `Midi12` (12), `Midi13` (13), `Midi14` (14), `Midi15` (15), `Ctl A` (16), `Ctl B` (17), `Ctl C` (18), `Ctl D` (19), `Midi20` (20), `Midi21` (21), `Midi22` (22), `Midi23` (23), `Midi24` (24), `Midi25` (25), `Midi26` (26), `Midi27` (27), `Midi28` (28), `Midi29` (29), `Midi30` (30), `Midi31` (31), `MPress` (33), `BMPres` (34), `PWHeel` (35), `Bi-Mwl` (36), `Sustain` (64), `PortSw` (65), `SostPd` (66), `SoftPd` (67), `LegatoSW` (68), `FrezPd` (69), `Midi70` (70), `Midi71` (71), `Midi72` (72), `Midi73` (73), `Midi74` (74), `Midi75` (75), `Midi76` (76), `Midi77` (77), `Midi78` (78), `Midi79` (79), `Ctl E` (80), `Ctl F` (81), `Ctl G` (82), `Ctl H` (83), `Midi84` (84), `Midi85` (85), `Midi86` (86), `Midi87` (87), `Midi88` (88), `Midi89` (89), `Midi90` (90), `FX Depth` (91), `Midi92` (92), `Midi93` (93), `Midi94` (94), `Midi95` (95), `PPress` (102), `BPPress` (103)
 
-Query the full 256-entry control source list anytime via `hobbes schema --section sources --json`.
+Query the full 256-entry control source list anytime via `hobbes schema get --section sources --json`.
 
 ---
 
@@ -208,15 +211,17 @@ Query the full 256-entry control source list anytime via `hobbes schema --sectio
 ```js
 k2fx({ mode: "master", preset: "Sweet Hall", wet: 45 })
 // Or customize by configuration & explicit parameters:
-k2fx({ mode: "master", config: "Stereo Delay", wet: 32, params: { Feedback: 45 } })
-// Real-time wet/dry or FX parameter modulation:
+k2fx({ mode: "master", config: "Stereo Delay", wet: 32, params: { Feedback: 5 } })
+// Real-time wet/dry or FX parameter modulation (applies in mode: "master"):
 fxcc(91, sine.range(0.2, 0.7))
 ```
 
+Note: `params` values use authentic K2000 hardware ordinal ranges from the schema (for example, `Stereo Delay` `Feedback` is `0..10`, not `0..100`). User `effectId` presets are not bundled in the offline renderer — use factory `preset` or `config`.
+
 Inspect editable parameter bounds and allowed `realtimeControllers` for any preset or config via:
 ```bash
-hobbes fx --inspect "Sweet Hall" --json
-hobbes fx --configs --json
+hobbes fx get "Sweet Hall" --json
+hobbes fx configs --json
 ```
 
 ## All 47 DigiTech Factory FX Presets
@@ -303,11 +308,11 @@ hobbes fx --configs --json
 | 26 | `EQ + Chorus + 4-Tap Delay + Mixer` | eqChorusFourTapMixer | 20 | 9, 10, 12, 13, 17, 18, 20, 23, 24, 25, 26, 27, 49, 52, 53, 54, 58, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 91 |
 | 27 | `EQ + Flange + 4-Tap Delay + Mixer` | eqFlangeFourTapMixer | 21 | 9, 17, 20, 21, 23, 24, 25, 26, 27, 33, 35, 36, 37, 49, 58, 59, 60, 61, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 91 |
 
-## Master Controls (`k2master()`, `k2bus()`)
+## Master Controls (`k2master()`, `k2bus()`, and Bus Routing)
 
-- `k2master({ tuningCents, transpose, intonation, tonic, keySwitch, velocityMap, pressureMap })`
-- `k2bus({ b, c, d })`
-- Intonation is shared across the entire K2000 workstation.
+- **Single shared DigiTech FX processor + dry bypass buses:** Every K2000 shares one DigiTech FX processor fed exclusively by **Bus A** (`.bus("A")`). Voices routed to **Bus B / C / D** (`.bus("B" | "C" | "D")`) bypass the DigiTech FX processor completely and fold down dry into the stereo Mix output by default (controlled via `k2bus({ b: "mix" | "separate", c: ..., d: ... })`). Use `.bus("program")` (the default) to keep each patch's own layer output pair assignment.
+- **`k2fx({ mode, preset, config, wet, bypassed, params, mod })`:** `mode` accepts `"master"`, `"program"`, `"setup"`, or `"auto"`. `fxcc(ccNum, pattern)` modulates the active master FX processor.
+- **`k2master({ tuningCents, transpose, intonation, tonic, keySwitch, velocityMap, pressureMap })`:** Intonation is shared across the entire K2000 workstation.
 
 ### Intonation Tables (17)
 1: `Equal`, 2: `ClassicJust`, 3: `Just/b7th`, 4: `Harmonic`, 5: `JustHarmonic`, 6: `Werkmeister`, 7: `1/5th Comma`, 8: `1/4th Comma`, 9: `IndianRaga`, 10: `Arabic`, 11: `1Bali/Java`, 12: `2Bali/Java`, 13: `3Bali/Java`, 14: `Tibetian`, 15: `CarlosAlpha`, 16: `Pyth/aug4`, 17: `Pyth/dim5`

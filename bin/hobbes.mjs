@@ -403,7 +403,7 @@ async function main() {
         }
       } else if (res.ok) {
         process.stdout.write(
-          `OK (${res.mode}) — ${res.bpm} BPM, ${res.cycles} cycles (${res.durationSec.toFixed(2)}s), ` +
+          `OK (${res.mode}) — ${res.bpm} BPM, ${res.cycles} cycles (${Number(res.durationSec ?? res.summary?.durationSec ?? 0).toFixed(2)}s), ` +
             `${res.summary.channelCount} ch, ${res.summary.eventCount} events\n`,
         );
         for (const w of res.warnings) {
